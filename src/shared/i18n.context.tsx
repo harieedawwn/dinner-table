@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { STRINGS, type Lang, type UIStrings } from "./strings";
+import { STRINGS, type Lang, type UIStrings } from "@i18n/strings";
 
 const LANG_STORAGE_KEY = "dinner-table:lang";
 

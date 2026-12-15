@@ -1,10 +1,10 @@
-import { AppHeader } from "./components/AppHeader";
-import { usePwaUpdate } from "./hooks/usePwaUpdate";
-import { I18nProvider } from "./i18n/I18nContext";
-import { ChefView } from "./pages/ChefView";
-import { Home } from "./pages/Home";
-import { TableView } from "./pages/TableView";
-import { useHashRoute } from "./router/hashRouter";
+import { AppHeader } from "@features/settings/app-header.view";
+import { ChefView } from "@features/chef/chef-dropzone.view";
+import { Home } from "@features/home/home.view";
+import { TableView } from "@features/side-panel/table.view";
+import { usePwaUpdate } from "@shared/pwa-update.hook";
+import { I18nProvider } from "@shared/i18n.context";
+import { useHashRoute } from "@shared/router";
 
 function AppShell() {
   const { route } = useHashRoute();

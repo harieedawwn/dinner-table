@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { nanoid } from "nanoid";
-import { db, ensureAnonymousAuth } from "../config/firebase";
+import { db, ensureAnonymousAuth } from "@config/firebase";
 
 export interface LessonVideoItem {
   id: string;
@@ -124,18 +124,6 @@ export function recordRecentTable(
     window.dispatchEvent(new Event(RECENT_TABLES_EVENT));
   } catch {
     // Ignore quota/storage errors
-  }
-  return updated;
-}
-
-export function removeRecentTable(id: string): RecentTableEntry[] {
-  if (typeof window === "undefined") return [];
-  const updated = getRecentTables().filter((item) => item.id !== id);
-  try {
-    window.localStorage.setItem(RECENT_TABLES_KEY, JSON.stringify(updated));
-    window.dispatchEvent(new Event(RECENT_TABLES_EVENT));
-  } catch {
-    // Ignore storage errors
   }
   return updated;
 }

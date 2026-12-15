@@ -1,6 +1,6 @@
-import { LangSwitchButton, useI18n } from "../i18n/I18nContext";
-import type { AppRoute } from "../router/hashRouter";
-import { assetUrl } from "../utils/assetUrl";
+import { LangSwitchButton, useI18n } from "@shared/i18n.context";
+import type { AppRoute } from "@shared/router";
+import { assetUrl } from "@shared/asset-url";
 
 interface AppHeaderProps {
   route: AppRoute;

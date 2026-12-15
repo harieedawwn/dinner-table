@@ -79,6 +79,31 @@ export interface UIStrings {
   validationErrorTitle: string;
   truncatedJsonWarning: string;
   editExistingHint: string;
+  manualVideos: string;
+  manualSkips: string;
+  manualNotes: string;
+  manualRefs: string;
+  manualQuizzes: string;
+  addItem: string;
+  removeItem: string;
+  fieldTitle: string;
+  fieldUrl: string;
+  fieldWebUrl: string;
+  fieldVideo: string;
+  fieldStart: string;
+  fieldEnd: string;
+  fieldReason: string;
+  fieldAt: string;
+  fieldDuration: string;
+  fieldPause: string;
+  fieldMarkdown: string;
+  fieldSummary: string;
+  fieldQuestion: string;
+  fieldOptions: string;
+  fieldAnswer: string;
+  fieldExplain: string;
+  parseIssuesTitle: string;
+  savedWithIssues: string;
 }
 
 // Best-of-both merge: VI foundation from Chat (natural & consistent) + punchy EN UI labels from Task
@@ -154,6 +179,31 @@ export const STRINGS: Record<Lang, UIStrings> = {
     validationErrorTitle: "Dữ liệu chưa hợp lệ",
     truncatedJsonWarning: "Mã JSON bị thiếu phần cuối, hãy sao chép lại đầy đủ.",
     editExistingHint: "Đang sửa bài có sẵn, bấm lưu để cập nhật.",
+    manualVideos: "Video",
+    manualSkips: "Đoạn bỏ qua",
+    manualNotes: "Ghi chú theo giờ",
+    manualRefs: "Tài liệu tham khảo",
+    manualQuizzes: "Câu hỏi",
+    addItem: "Thêm",
+    removeItem: "Xóa",
+    fieldTitle: "Tiêu đề",
+    fieldUrl: "Link hoặc ID YouTube",
+    fieldWebUrl: "Đường dẫn",
+    fieldVideo: "Video (link/ID)",
+    fieldStart: "Bắt đầu (mm:ss)",
+    fieldEnd: "Kết thúc (mm:ss)",
+    fieldReason: "Lý do",
+    fieldAt: "Thời điểm (mm:ss)",
+    fieldDuration: "Hiện (giây)",
+    fieldPause: "Tạm dừng video",
+    fieldMarkdown: "Nội dung (Markdown/KaTeX)",
+    fieldSummary: "Tóm tắt",
+    fieldQuestion: "Câu hỏi",
+    fieldOptions: "Đáp án (mỗi dòng một đáp án)",
+    fieldAnswer: "Đáp án đúng (bắt đầu từ 0)",
+    fieldExplain: "Giải thích",
+    parseIssuesTitle: "Các lỗi cần sửa",
+    savedWithIssues: "Đã lưu, nhưng một số mục bị bỏ qua do lỗi:",
   },
   en: {
     appName: "Dinner Table",
@@ -226,5 +276,30 @@ export const STRINGS: Record<Lang, UIStrings> = {
     validationErrorTitle: "Invalid data",
     truncatedJsonWarning: "JSON is cut off at the end, copy the full text again.",
     editExistingHint: "Editing an existing lesson, save to apply changes.",
+    manualVideos: "Videos",
+    manualSkips: "Skips",
+    manualNotes: "Timed notes",
+    manualRefs: "References",
+    manualQuizzes: "Quizzes",
+    addItem: "Add",
+    removeItem: "Remove",
+    fieldTitle: "Title",
+    fieldUrl: "YouTube link or ID",
+    fieldWebUrl: "URL",
+    fieldVideo: "Video (link/ID)",
+    fieldStart: "Start (mm:ss)",
+    fieldEnd: "End (mm:ss)",
+    fieldReason: "Reason",
+    fieldAt: "At (mm:ss)",
+    fieldDuration: "Show for (s)",
+    fieldPause: "Pause video",
+    fieldMarkdown: "Content (Markdown/KaTeX)",
+    fieldSummary: "Summary",
+    fieldQuestion: "Question",
+    fieldOptions: "Options (one per line)",
+    fieldAnswer: "Correct option (0-based)",
+    fieldExplain: "Explanation",
+    parseIssuesTitle: "Issues to fix",
+    savedWithIssues: "Saved, but some items were skipped:",
   },
 };

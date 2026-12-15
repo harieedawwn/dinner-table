@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ExternalLink } from "lucide-react";
-import { useI18n } from "../i18n/I18nContext";
-import { useTableSubscription } from "../services/tableStore";
-import { assetUrl } from "../utils/assetUrl";
+import { useI18n } from "@shared/i18n.context";
+import { useTableSubscription } from "@shared/table.store";
+import { YouTubeStage } from "@features/player/youtube-stage.view";
+import { assetUrl } from "@shared/asset-url";
 
 interface TableViewProps {
   tableId: string;
@@ -22,6 +23,11 @@ export function TableView({ tableId }: TableViewProps) {
   } = useTableSubscription(tableId);
 
   const [activeTab, setActiveTab] = useState<PanelTab>("notes");
+  const [videoIndex, setVideoIndex] = useState(0);
+  const videoCount = activeTable?.videos?.length ?? 0;
+  const handleNext = useCallback(() => {
+    setVideoIndex((i) => (i + 1 < videoCount ? i + 1 : i));
+  }, [videoCount]);
 
   if (loading) {
     return (
@@ -55,7 +61,11 @@ export function TableView({ tableId }: TableViewProps) {
   const refs = activeTable.refs ?? [];
   const quizzes = activeTable.quizzes ?? [];
   const videos = activeTable.videos ?? [];
-  const primaryVideo = videos[0];
+  const currentVideo = videos[videoIndex] ?? videos[0];
+  const currentVideoId = currentVideo?.videoId ?? currentVideo?.id;
+  const currentSkips = (activeTable.skips ?? [])
+    .filter((sk) => sk.v === currentVideoId)
+    .map((sk) => ({ start: Number(sk.start), end: Number(sk.end), reason: sk.reason }));
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6">
@@ -91,27 +101,16 @@ export function TableView({ tableId }: TableViewProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(320px,1fr)]">
-        <section className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xs">
-          <div className="flex aspect-video flex-col items-center justify-center gap-3 bg-[#161618] p-6 text-center text-white">
-            {primaryVideo ? (
-              <>
-                <p className="text-sm font-medium text-white/90">
-                  {primaryVideo.title || activeTable.title}
-                </p>
-                <a
-                  href={primaryVideo.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#D96B43] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-95"
-                >
-                  <span>{t.openOnYoutube}</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </>
-            ) : (
-              <p className="text-sm text-white/70">{t.videoLoadError}</p>
-            )}
-          </div>
+        <section className="rounded-2xl border border-black/10 bg-white shadow-2xs">
+          {currentVideo ? (
+            <YouTubeStage
+              videoId={currentVideo.videoId ?? currentVideo.id}
+              skips={currentSkips}
+              onRequestNext={handleNext}
+            />
+          ) : (
+            <p className="p-6 text-center text-sm">{t.videoLoadError}</p>
+          )}
         </section>
 
         <aside className="flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xs">

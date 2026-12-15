@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Clock, Plus } from "lucide-react";
-import { useI18n } from "../i18n/I18nContext";
-import { extractTableIdFromInput, navigateToHash } from "../router/hashRouter";
-import { useRecentTables } from "../services/tableStore";
-import { assetUrl } from "../utils/assetUrl";
+import { useI18n } from "@shared/i18n.context";
+import { extractTableIdFromInput, navigateToHash } from "@shared/router";
+import { useRecentTables } from "@shared/table.store";
+import { assetUrl } from "@shared/asset-url";
 
 export function Home() {
   const { t } = useI18n();
