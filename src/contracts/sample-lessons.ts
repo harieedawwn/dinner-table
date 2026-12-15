@@ -1,3 +1,6 @@
+import type { TableDocument } from "@shared/table.store";
+import { parseLessonText } from "./lesson.schema";
+
 /** Sample lesson in the exact JSON format the Chef dropzone accepts (KaTeX in `md`). */
 const VID = "fNk_zzaMoSs";
 
@@ -43,3 +46,23 @@ export const SAMPLE_LESSON = {
 };
 
 export const SAMPLE_LESSON_JSON = JSON.stringify(SAMPLE_LESSON, null, 2);
+
+/** Route id of the built-in sample: `#/t/sample`. Resolved locally, so it opens instantly and works offline. */
+export const SAMPLE_TABLE_ID = "sample";
+
+/** Length of the sample video in seconds (used for the "{orig} → {trimmed}" badge). */
+export const SAMPLE_VIDEO_SECONDS = 592;
+
+export function getSampleTable(): TableDocument | null {
+  const { lesson } = parseLessonText(SAMPLE_LESSON_JSON);
+  return lesson ? { ...lesson, id: SAMPLE_TABLE_ID, updatedAt: 0 } : null;
+}
+
+export function getSampleStats(): { original: number; trimmed: number; notes: number } {
+  const cut = SAMPLE_LESSON.skips.reduce((sum, sk) => {
+    const [m, sec] = sk.end.split(":").map(Number);
+    const [m0, s0] = sk.start.split(":").map(Number);
+    return sum + (m * 60 + sec - (m0 * 60 + s0));
+  }, 0);
+  return { original: SAMPLE_VIDEO_SECONDS, trimmed: SAMPLE_VIDEO_SECONDS - cut, notes: SAMPLE_LESSON.notes.length };
+}

@@ -97,15 +97,12 @@ export function LangSwitchButton({ className = "" }: { className?: string }) {
       type="button"
       onClick={toggleLang}
       aria-label={`${STRINGS.vi.langToggleLabel} / ${STRINGS.en.langToggleLabel}`}
-      className={`inline-flex items-center gap-1 rounded-full border border-black/10 bg-white/80 px-3 py-1.5 text-xs font-semibold tracking-wide text-[#1E1E22] transition hover:border-[#D96B43]/50 hover:bg-white cursor-pointer ${className}`}
+      className={`press relative inline-flex h-9 flex-none items-center gap-1 rounded-xl border border-ink/12 bg-surface px-2.5 text-xs font-semibold tracking-wide ${className}`}
     >
-      <span className={lang === "vi" ? "text-[#D96B43]" : "opacity-50"}>
-        {STRINGS.vi.langToggleLabel}
-      </span>
+      <span aria-hidden="true" className="absolute -inset-y-1 inset-x-0" />
+      <span className={lang === "vi" ? "text-accent-ink" : "opacity-50"}>{STRINGS.vi.langToggleLabel}</span>
       <span className="opacity-30">/</span>
-      <span className={lang === "en" ? "text-[#D96B43]" : "opacity-50"}>
-        {STRINGS.en.langToggleLabel}
-      </span>
+      <span className={lang === "en" ? "text-accent-ink" : "opacity-50"}>{STRINGS.en.langToggleLabel}</span>
     </button>
   );
 }

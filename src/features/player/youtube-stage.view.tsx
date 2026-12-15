@@ -1,63 +1,83 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { Maximize2, Minimize2, Play } from "lucide-react";
+import { memo, useEffect, useRef, useState } from "react";
+import { Play } from "lucide-react";
 import { useI18n } from "@shared/i18n.context";
-import {
-  buildEmbedSrc,
-  SmartSkipEngine,
-  type SkipSegment,
-} from "./youtube-player.engine";
+import { buildEmbedSrc } from "./youtube-api";
+import { SmartSkipEngine, type SkipSegment } from "./youtube-player.engine";
 import { useFullscreen } from "./use-fullscreen.hook";
-
-const TOAST_MS = 5000;
-const RATES = [0.75, 1, 1.25, 1.5, 2];
+import type { PlayerController, SkipEvent } from "./player-controller";
 
 export interface YouTubeStageProps {
   videoId: string;
   skips: SkipSegment[];
   /** Fired when the current video ends (or its last segment is skipped); parent advances. */
   onRequestNext: () => void;
+  onController: (ctrl: PlayerController | null) => void;
+  /** Receives the in-fullscreen overlay mount point (inside the fullscreen element). */
+  onOverlayHost: (el: HTMLDivElement | null) => void;
+  onSkipped: (ev: SkipEvent) => void;
+  onFullscreenChange: (isFullscreen: boolean) => void;
+  /** A tap on the video surface (used to reveal auto-hidden controls). */
+  onSurfaceTap: () => void;
 }
 
-function YouTubeStageInner({ videoId, skips, onRequestNext }: YouTubeStageProps) {
+function YouTubeStageInner(props: YouTubeStageProps) {
+  const { videoId, skips } = props;
   const { t } = useI18n();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const engineRef = useRef<SmartSkipEngine | null>(null);
   const initialVideoIdRef = useRef(videoId);
   const loadedVideoIdRef = useRef(videoId);
-  const nextRef = useRef(onRequestNext);
   const skipsRef = useRef(skips);
-  nextRef.current = onRequestNext;
+  const propsRef = useRef(props);
+  const skipIdRef = useRef(0);
   skipsRef.current = skips;
+  propsRef.current = props;
 
-  const [toast, setToast] = useState<SkipSegment | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [errored, setErrored] = useState(false);
-  const [smartSkip, setSmartSkip] = useState(true);
-  const [rate, setRate] = useState(1);
-  const toastTimerRef = useRef<number | null>(null);
-  const { isFullscreen, cssFullscreen, supported, toggle } = useFullscreen(wrapperRef);
+  // Until the first play the iframe owns taps (iOS only starts playback from a tap inside it).
+  const [started, setStarted] = useState(false);
+  const { isFullscreen, cssFullscreen, toggle } = useFullscreen(wrapperRef);
+  const toggleFsRef = useRef(toggle);
+  toggleFsRef.current = toggle;
+
+  useEffect(() => {
+    propsRef.current.onFullscreenChange(isFullscreen);
+  }, [isFullscreen]);
 
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe) return;
     const engine = new SmartSkipEngine(iframe, {
-      onAutoSkip: (seg) => {
-        setToast(seg);
-        if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-        toastTimerRef.current = window.setTimeout(() => setToast(null), TOAST_MS);
-      },
-      onRequestNext: () => nextRef.current(),
+      onAutoSkip: (seg) =>
+        propsRef.current.onSkipped({ id: ++skipIdRef.current, start: seg.start, end: seg.end, reason: seg.reason }),
+      onRequestNext: () => propsRef.current.onRequestNext(),
       onNextBlocked: setBlocked,
       onError: () => setErrored(true),
+      onPlayState: (playing) => playing && setStarted(true),
     });
     engine.setSkips(skipsRef.current);
     engineRef.current = engine;
+    propsRef.current.onController({
+      getTime: () => engine.getTime(),
+      getDuration: () => engine.getDuration(),
+      getRate: () => engine.getRate(),
+      isPlaying: () => engine.isPlaying(),
+      play: () => engine.play(),
+      pause: () => engine.pause(),
+      toggle: () => (engine.isPlaying() ? engine.pause() : engine.play()),
+      seekTo: (s) => engine.seekTo(s),
+      setRate: (r) => engine.setRate(r),
+      setSmartSkip: (on) => engine.setEnabled(on),
+      unskip: (seg) => engine.unskip(seg),
+      toggleFullscreen: () => void toggleFsRef.current(),
+    });
     void engine.init().catch(() => setErrored(true));
     return () => {
       engine.dispose();
       engineRef.current = null;
-      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      propsRef.current.onController(null);
     };
   }, []);
 
@@ -70,22 +90,21 @@ function YouTubeStageInner({ videoId, skips, onRequestNext }: YouTubeStageProps)
   useEffect(() => {
     if (loadedVideoIdRef.current === videoId) return;
     loadedVideoIdRef.current = videoId;
-    setToast(null);
     setErrored(false);
     engineRef.current?.loadVideo(videoId);
   }, [videoId]);
 
-  const handleUnskip = useCallback(() => {
-    if (toast) engineRef.current?.unskip(toast);
-    setToast(null);
-  }, [toast]);
-
+  // No transform / overflow:hidden on this element or any ancestor: CSS fullscreen needs a clean `position: fixed`.
   const wrapperClass = cssFullscreen
-    ? "fixed inset-0 z-50 h-dvh w-dvw bg-black"
-    : "relative aspect-video w-full bg-black";
+    ? "fixed inset-0 z-50 bg-black"
+    : "video-frame relative w-full bg-black";
 
   return (
-    <div ref={wrapperRef} className={wrapperClass} style={cssFullscreen ? { width: "100dvw", height: "100dvh" } : undefined}>
+    <div
+      ref={wrapperRef}
+      className={wrapperClass}
+      style={cssFullscreen ? { width: "100dvw", height: "100dvh" } : undefined}
+    >
       <iframe
         ref={iframeRef}
         title={videoId}
@@ -95,14 +114,27 @@ function YouTubeStageInner({ videoId, skips, onRequestNext }: YouTubeStageProps)
         className="absolute inset-0 h-full w-full border-0"
       />
 
+      {started && !errored && !blocked && (
+        <button
+          type="button"
+          data-sfx="off"
+          aria-hidden="true"
+          tabIndex={-1}
+          className="absolute inset-0 h-full w-full cursor-default bg-transparent"
+          onClick={() => props.onSurfaceTap()}
+        />
+      )}
+
+      <div ref={props.onOverlayHost} className="pointer-events-none absolute inset-0" />
+
       {errored && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#161618] p-4 text-center text-sm text-white">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#161618] p-4 text-center text-sm text-white">
           <p>{t.videoEmbedBlocked}</p>
           <a
             href={`https://www.youtube.com/watch?v=${videoId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-xl bg-[#D96B43] px-4 py-2 text-xs font-semibold text-white"
+            className="rounded-xl bg-accent-solid px-4 py-2.5 text-xs font-semibold text-white"
           >
             {t.openOnYoutube}
           </a>
@@ -113,69 +145,10 @@ function YouTubeStageInner({ videoId, skips, onRequestNext }: YouTubeStageProps)
         <button
           type="button"
           onClick={() => engineRef.current?.playNow()}
-          className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-3 bg-black/70 text-lg font-semibold text-white"
+          className="absolute inset-0 z-10 flex cursor-pointer flex-col items-center justify-center gap-3 bg-black/70 text-lg font-semibold text-white"
         >
           <Play className="h-14 w-14" />
           <span>{t.nextVideoPrompt}</span>
-        </button>
-      )}
-
-      {toast && (
-        <div className="absolute bottom-14 left-3 right-3 flex items-center justify-between gap-3 rounded-xl bg-[#1E1E22]/90 px-4 py-2.5 text-xs text-white sm:left-auto sm:max-w-sm">
-          <span className="min-w-0 truncate">
-            {t.unskipToast}
-            {toast.reason ? ` · ${t.skipReasonPrefix} ${toast.reason}` : ""}
-          </span>
-          <button
-            type="button"
-            onClick={handleUnskip}
-            className="shrink-0 cursor-pointer rounded-lg bg-[#D96B43] px-3 py-1 font-semibold"
-          >
-            {t.unskipAction}
-          </button>
-        </div>
-      )}
-
-      <div className="absolute left-2 top-2 flex items-center gap-2 text-xs">
-        <button
-          type="button"
-          aria-pressed={smartSkip}
-          onClick={() => {
-            engineRef.current?.setEnabled(!smartSkip);
-            setSmartSkip(!smartSkip);
-          }}
-          className="cursor-pointer rounded-full bg-black/60 px-3 py-1 font-medium text-white"
-        >
-          {smartSkip ? t.smartSkipOn : t.smartSkipOff}
-        </button>
-        <label className="flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-white">
-          <span>{t.speedLabel}</span>
-          <select
-            value={rate}
-            onChange={(e) => {
-              const next = Number(e.target.value);
-              setRate(next);
-              engineRef.current?.setRate(next);
-            }}
-            className="bg-transparent"
-          >
-            {RATES.map((r) => (
-              <option key={r} value={r} className="text-black">
-                {r}x
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      {supported && (
-        <button
-          type="button"
-          onClick={() => void toggle()}
-          aria-label={isFullscreen ? t.fullscreenExit : t.fullscreenEnter}
-          className="absolute right-2 top-2 cursor-pointer rounded-full bg-black/60 p-2 text-white"
-        >
-          {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
         </button>
       )}
     </div>
@@ -186,7 +159,7 @@ function skipsKey(skips: SkipSegment[]): string {
   return skips.map((s) => `${s.start}-${s.end}-${s.reason ?? ""}`).join("|");
 }
 
-/** Memoized by `videoId` (+ skip content): Note/Quiz/Ref snapshots never reload the video. */
+/** Memoized by `videoId` (+ skip content): Note/Quiz/Ref snapshots never reload the video. Callbacks must be stable. */
 export const YouTubeStage = memo(
   YouTubeStageInner,
   (a, b) => a.videoId === b.videoId && skipsKey(a.skips) === skipsKey(b.skips)

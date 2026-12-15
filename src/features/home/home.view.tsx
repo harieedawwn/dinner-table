@@ -1,80 +1,105 @@
 import { useState, type FormEvent } from "react";
-import { ArrowRight, Clock, Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { useI18n } from "@shared/i18n.context";
 import { extractTableIdFromInput, navigateToHash } from "@shared/router";
 import { useRecentTables } from "@shared/table.store";
 import { assetUrl } from "@shared/asset-url";
+import { formatClock } from "@shared/format-time";
+import { getSampleStats, getSampleTable, SAMPLE_TABLE_ID } from "@contracts/sample-lessons";
 
 export function Home() {
   const { t } = useI18n();
   const recentTables = useRecentTables();
   const [inputValue, setInputValue] = useState("");
+  const extractedId = extractTableIdFromInput(inputValue);
+  const sample = getSampleTable();
+  const stats = getSampleStats();
 
   const handleOpenSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const extractedId = extractTableIdFromInput(inputValue);
-    if (extractedId) {
-      navigateToHash(`/t/${encodeURIComponent(extractedId)}`);
-    }
+    if (extractedId) navigateToHash(`/t/${encodeURIComponent(extractedId)}`);
   };
 
+  const badge = t.sampleBadgeFormat
+    .replace("{orig}", formatClock(stats.original))
+    .replace("{trimmed}", formatClock(stats.trimmed))
+    .replace("{notes}", String(stats.notes));
+
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col items-center px-4 py-10 sm:py-16">
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6 sm:pt-12">
       <img
         src={assetUrl("assets/empty-plate.png")}
-        alt={t.appName}
-        className="mb-6 h-32 w-32 object-contain sm:h-36 sm:w-36"
+        alt=""
+        aria-hidden="true"
+        className="fade-in mb-5 size-32 object-contain sm:size-40"
       />
 
-      <form
-        onSubmit={handleOpenSubmit}
-        className="flex w-full flex-col gap-2.5 sm:flex-row"
-      >
+      <form onSubmit={handleOpenSubmit} className="flex w-full gap-2">
         <input
           type="text"
+          inputMode="url"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           placeholder={t.openInputPlaceholder}
           aria-label={t.openInputPlaceholder}
-          className="min-h-11 flex-1 rounded-xl border border-black/12 bg-white px-4 py-2.5 text-sm text-[#1E1E22] shadow-2xs outline-none transition focus:border-[#D96B43] focus:ring-2 focus:ring-[#D96B43]/20"
+          className="min-h-12 min-w-0 flex-1 rounded-2xl border border-ink/14 bg-surface px-4 text-base text-ink shadow-xs outline-none transition-shadow placeholder:text-ink/45 focus:border-accent focus:ring-2 focus:ring-accent/25"
         />
         <button
           type="submit"
-          disabled={!extractTableIdFromInput(inputValue)}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#D96B43] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+          disabled={!extractedId}
+          className="press inline-flex min-h-12 flex-none items-center justify-center gap-1.5 rounded-2xl bg-accent-solid px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
         >
           <span>{t.openButton}</span>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="size-4" />
         </button>
       </form>
 
-      <div className="mt-4 flex w-full justify-center">
-        <a
-          href="#/chef"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-black/12 bg-white/80 px-4 py-2 text-sm font-medium text-[#1E1E22] transition hover:border-[#D96B43]/50 hover:bg-white"
-        >
-          <Plus className="h-4 w-4 text-[#D96B43]" />
-          <span>{t.createNewButton}</span>
-        </a>
-      </div>
+      <a
+        href="#/chef"
+        className="press mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-2xl border border-ink/14 bg-surface px-4 text-sm font-medium text-ink"
+      >
+        <Plus className="size-4 text-accent-ink" />
+        <span>{t.createNewButton}</span>
+      </a>
+
+      {sample && (
+        <section className="mt-9 w-full" aria-labelledby="home-sample">
+          <h2 id="home-sample" className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink/60">
+            {t.sampleSectionTitle}
+          </h2>
+          <a
+            href={`#/t/${SAMPLE_TABLE_ID}`}
+            className="press group flex min-h-16 items-center gap-3 rounded-2xl border border-ink/12 bg-surface p-3 shadow-xs"
+          >
+            <span className="grid size-11 flex-none place-items-center rounded-xl bg-[#faf8f5] ring-1 ring-ink/10">
+              <img src={assetUrl("assets/icon-smart-skip.png")} alt="" aria-hidden="true" className="size-7 object-contain" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{sample.title}</span>
+              <span className="mt-0.5 block truncate text-xs tabular-nums text-ink/60">{badge}</span>
+            </span>
+            <ArrowRight className="size-4 flex-none text-ink/40" />
+          </a>
+        </section>
+      )}
 
       {recentTables.length > 0 && (
-        <section className="mt-10 w-full">
-          <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#1E1E22]/60 uppercase">
-            <Clock className="h-3.5 w-3.5" />
-            <h2>{t.recentSectionTitle}</h2>
-          </div>
-          <ul className="divide-y divide-black/6 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xs">
+        <section className="mt-8 w-full" aria-labelledby="home-recent">
+          <h2 id="home-recent" className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink/60">
+            {t.recentSectionTitle}
+          </h2>
+          <ul className="divide-y divide-ink/8 rounded-2xl border border-ink/12 bg-surface shadow-xs">
             {recentTables.map((item) => (
               <li key={item.id}>
                 <a
                   href={`#/t/${encodeURIComponent(item.id)}`}
-                  className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm transition hover:bg-[#FAF8F5]"
+                  className="flex min-h-12 items-center justify-between gap-3 px-4 py-2.5 text-sm transition-opacity active:opacity-70"
                 >
-                  <span className="truncate font-medium text-[#1E1E22]">
-                    {item.title}
-                  </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[#1E1E22]/40" />
+                  <span className="truncate font-medium">{item.title}</span>
+                  <ArrowRight className="size-4 flex-none text-ink/40" />
                 </a>
               </li>
             ))}

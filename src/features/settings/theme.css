@@ -1,0 +1,85 @@
+/* Theme tokens. Light / Dark / Custom accent. All accents run through OKLCH. */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --good: #0f7a4f;
+  --bad: #c2314b;
+  --canvas: #FAF8F5;
+  --surface: #FFFFFF;
+  --ink: #1E1E22;
+  --accent-src: #D96B43;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --good: #5ed19b;
+  --bad: #ff8a9c;
+  --canvas: #161618;
+  --surface: #212125;
+  --ink: #F2EFEA;
+}
+
+/* Custom keeps the system light/dark base; accent comes from --accent-src (set by JS). */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="custom"] {
+    color-scheme: dark;
+    --good: #5ed19b;
+    --bad: #ff8a9c;
+    --canvas: #161618;
+    --surface: #212125;
+    --ink: #F2EFEA;
+  }
+}
+
+/* Raw accent: fills, timeline, dots, focus rings. */
+:root {
+  --accent: var(--accent-src);
+  /* Fallbacks for WebViews without relative color syntax (older Zalo/FB builds). */
+  --accent-solid: #B5502C;
+  --accent-ink: #B5502C;
+}
+
+:root[data-theme="dark"] {
+  --accent-ink: #F08A64;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="custom"] {
+    --accent-ink: #F08A64;
+  }
+}
+
+/*
+ * OKLCH Relative Color Syntax.
+ * --accent-solid = button fill under white text: lightness is capped at 0.52, so contrast with
+ * white stays >= 5.1:1 for every hue/chroma (checked across the whole hue wheel; worst case green).
+ * --accent-ink = accent used as text on the page: same cap on light, lifted to >= 0.74 on dark.
+ */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --accent-solid: oklch(from var(--accent-src) min(l, 0.52) min(c, 0.2) h);
+    --accent-ink: oklch(from var(--accent-src) min(l, 0.52) min(c, 0.2) h);
+  }
+
+  :root[data-theme="dark"] {
+    --accent-ink: oklch(from var(--accent-src) max(l, 0.76) min(c, 0.17) h);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="custom"] {
+      --accent-ink: oklch(from var(--accent-src) max(l, 0.76) min(c, 0.17) h);
+    }
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-accent: var(--accent);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-ink: var(--accent-ink);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}

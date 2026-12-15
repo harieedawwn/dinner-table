@@ -1,0 +1,181 @@
+/* Shared UI atoms + motion. Only transform and opacity are ever animated. */
+
+/* Icon button: 36px visual, 44px hit area (the PNG icons carry dark outlines, so they sit on a cream chip in both themes). */
+.ico-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #faf8f5;
+  border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
+  cursor: pointer;
+  flex: none;
+  transition: transform 90ms ease-out, opacity 90ms ease-out;
+}
+.ico-btn::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.ico-btn img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.ico-btn:active {
+  transform: scale(0.92);
+}
+.ico-btn[data-active="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 35%, transparent);
+}
+.ico-slash {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: 50%;
+  height: 2px;
+  border-radius: 2px;
+  background: #1e1e22;
+  transform: rotate(-42deg);
+  pointer-events: none;
+}
+
+.press {
+  cursor: pointer;
+  transition: transform 90ms ease-out, opacity 90ms ease-out;
+}
+.press:active {
+  transform: scale(0.95);
+}
+
+.swatch {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 25%, transparent);
+}
+.swatch::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.swatch-free {
+  background: conic-gradient(#e8505b, #f2b134, #5cb85c, #3fa7d6, #8b55d4, #e8505b);
+  cursor: pointer;
+}
+.swatch-free input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* Glass: frosted pill / bar over video. Solid fallback where backdrop-filter is missing. */
+.glass {
+  background: rgb(18 18 20 / 0.78);
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass {
+    background: rgb(18 18 20 / 0.42);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    backdrop-filter: blur(14px) saturate(1.3);
+  }
+}
+
+/* Spring-ish entrances: overshoot easing on transform only. */
+@keyframes pop-in {
+  0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes pop-out {
+  to { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+@keyframes drop-in {
+  0% { opacity: 0; transform: translateY(-14px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes drop-out {
+  to { opacity: 0; transform: translateY(-10px); }
+}
+@keyframes slide-in {
+  0% { opacity: 0; transform: translateX(28px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes slide-out {
+  to { opacity: 0; transform: translateX(28px); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@keyframes countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@keyframes shake {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-5px); }
+  60% { transform: translateX(4px); }
+}
+@keyframes bump {
+  0% { transform: scale(0.96); }
+  55% { transform: scale(1.03); }
+  100% { transform: none; }
+}
+
+.pop-in { animation: pop-in 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.pop-out { animation: pop-out 180ms ease-in both; }
+.drop-in { animation: drop-in 300ms cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+.drop-out { animation: drop-out 200ms ease-in both; }
+.slide-in { animation: slide-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.slide-out { animation: slide-out 200ms ease-in both; }
+.fade-in { animation: fade-in 180ms ease-out both; }
+.fade-out { animation: fade-out 160ms ease-in both; }
+.countdown { transform-origin: left center; animation: countdown 5s linear forwards; }
+.shake { animation: shake 240ms ease-out; }
+.bump { animation: bump 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .countdown { animation: none; transform: none; }
+}
+
+/* Lesson content (Markdown + KaTeX) */
+.md { line-height: 1.6; overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: 0.5em 0; }
+.md ul, .md ol { margin: 0.5em 0; padding-left: 1.3em; }
+.md ul { list-style: disc; }
+.md ol { list-style: decimal; }
+.md a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+.md code { font-size: 0.9em; padding: 0.1em 0.35em; border-radius: 6px; background: color-mix(in oklab, var(--ink) 8%, transparent); }
+.md pre { margin: 0.6em 0; padding: 0.7em 0.9em; border-radius: 12px; overflow-x: auto; background: color-mix(in oklab, var(--ink) 7%, transparent); }
+.md pre code { background: none; padding: 0; }
+.md blockquote { margin: 0.6em 0; padding-left: 0.8em; border-left: 3px solid color-mix(in oklab, var(--accent) 55%, transparent); color: color-mix(in oklab, var(--ink) 75%, transparent); }
+.md strong { font-weight: 650; }
+.md .katex-display { margin: 0.6em 0; padding: 0.6em 0.4em; border-radius: 12px; background: color-mix(in oklab, var(--ink) 5%, transparent); overflow-x: auto; overflow-y: hidden; }
+.md .katex { font-size: 1.06em; }
+.md-inline p { margin: 0; display: inline; }

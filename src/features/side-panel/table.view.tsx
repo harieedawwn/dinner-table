@@ -1,296 +1,187 @@
-import { useCallback, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useI18n } from "@shared/i18n.context";
 import { useTableSubscription } from "@shared/table.store";
-import { YouTubeStage } from "@features/player/youtube-stage.view";
 import { assetUrl } from "@shared/asset-url";
+import { parseTime } from "@contracts/lesson.schema";
+import { getSampleTable, SAMPLE_TABLE_ID } from "@contracts/sample-lessons";
+import { useMediaQuery } from "@shared/use-media-query.hook";
+import { usePresence } from "@shared/use-presence.hook";
+import { AppHeader } from "@features/settings/app-header.view";
+import { YouTubeStage } from "@features/player/youtube-stage.view";
+import { PlayerHud } from "@features/player/player-hud.view";
+import type { PlayerController, SkipEvent } from "@features/player/player-controller";
+import type { HudNote } from "@features/player/use-timed-note.hook";
+import { SidePanel } from "./side-panel.view";
+import "./table-layout.css";
 
 interface TableViewProps {
   tableId: string;
+  needRefresh: boolean;
+  onApplyAppUpdate: () => void;
 }
 
-type PanelTab = "notes" | "refs" | "quiz" | "playlist";
-
-export function TableView({ tableId }: TableViewProps) {
+export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewProps) {
   const { t } = useI18n();
-  const {
-    activeTable,
-    hasPendingUpdate,
-    applyPendingUpdate,
-    loading,
-    notFound,
-    error,
-  } = useTableSubscription(tableId);
+  const isSample = tableId === SAMPLE_TABLE_ID;
+  const sub = useTableSubscription(isSample ? null : tableId);
+  const sampleDoc = useMemo(() => (isSample ? getSampleTable() : null), [isSample]);
+  const activeTable = isSample ? sampleDoc : sub.activeTable;
 
-  const [activeTab, setActiveTab] = useState<PanelTab>("notes");
   const [videoIndex, setVideoIndex] = useState(0);
-  const videoCount = activeTable?.videos?.length ?? 0;
-  const handleNext = useCallback(() => {
-    setVideoIndex((i) => (i + 1 < videoCount ? i + 1 : i));
-  }, [videoCount]);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [ctrl, setCtrl] = useState<PlayerController | null>(null);
+  const [overlayHost, setOverlayHost] = useState<HTMLDivElement | null>(null);
+  const [dockEl, setDockEl] = useState<HTMLDivElement | null>(null);
+  const [skipEvent, setSkipEvent] = useState<SkipEvent | null>(null);
+  const [isFs, setIsFs] = useState(false);
+  const [activity, setActivity] = useState(0);
+  const [activeNoteAt, setActiveNoteAt] = useState<number | null>(null);
 
-  if (loading) {
-    return (
-      <main className="mx-auto max-w-6xl px-4 py-12">
-        <div className="h-64 animate-pulse rounded-2xl bg-black/6" />
-      </main>
-    );
-  }
+  const dockMode = useMediaQuery("(orientation: portrait), (min-width: 820px) and (min-height: 540px)");
+  const panel = usePresence(panelOpen, 200);
 
-  if (error || notFound || !activeTable) {
-    return (
-      <main className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
-        <img
-          src={assetUrl("assets/empty-plate.png")}
-          alt=""
-          aria-hidden="true"
-          className="mb-4 h-24 w-24 object-contain opacity-80"
-        />
-        <p className="text-sm text-[#1E1E22]/75">{t.videoLoadError}</p>
-        <a
-          href="#/"
-          className="mt-5 inline-flex min-h-10 items-center rounded-xl bg-[#D96B43] px-4 py-2 text-sm font-semibold text-white"
-        >
-          {t.navHome}
-        </a>
-      </main>
-    );
-  }
+  // Stable callbacks for the memoized stage (it must never remount on data updates).
+  const videoCountRef = useRef(0);
+  videoCountRef.current = activeTable?.videos?.length ?? 0;
+  const handleNext = useCallback(() => setVideoIndex((i) => (i + 1 < videoCountRef.current ? i + 1 : i)), []);
+  const handleTap = useCallback(() => setActivity((n) => n + 1), []);
+  const togglePanel = useCallback(() => setPanelOpen((v) => !v), []);
 
-  const notes = activeTable.notes ?? [];
-  const refs = activeTable.refs ?? [];
-  const quizzes = activeTable.quizzes ?? [];
-  const videos = activeTable.videos ?? [];
+  const videos = activeTable?.videos ?? [];
   const currentVideo = videos[videoIndex] ?? videos[0];
-  const currentVideoId = currentVideo?.videoId ?? currentVideo?.id;
-  const currentSkips = (activeTable.skips ?? [])
-    .filter((sk) => sk.v === currentVideoId)
-    .map((sk) => ({ start: Number(sk.start), end: Number(sk.end), reason: sk.reason }));
+  const currentId = currentVideo?.videoId ?? currentVideo?.id;
+
+  const skips = useMemo(
+    () =>
+      (activeTable?.skips ?? [])
+        .filter((sk) => sk.v === currentId)
+        .map((sk) => ({ start: Number(sk.start), end: Number(sk.end), reason: sk.reason })),
+    [activeTable, currentId]
+  );
+  const notes = useMemo<HudNote[]>(
+    () =>
+      (activeTable?.notes ?? [])
+        .filter((n) => n.v === currentId)
+        .map((n) => ({ at: parseTime(n.at) ?? 0, duration: n.duration, pause: n.pause, md: n.md }))
+        .sort((a, b) => a.at - b.at),
+    [activeTable, currentId]
+  );
+  const refs = useMemo(
+    () =>
+      (activeTable?.refs ?? [])
+        .filter((r) => !r.v || r.v === currentId)
+        .map((r) => ({ at: r.at == null ? null : parseTime(r.at), title: r.title, summary: r.summary, url: r.url })),
+    [activeTable, currentId]
+  );
+  const quizzes = useMemo(
+    () =>
+      (activeTable?.quizzes ?? [])
+        .filter((q) => !q.v || q.v === currentId)
+        .map((q) => ({ at: q.at == null ? null : parseTime(q.at), q: q.q, options: q.options, answer: q.answer, explain: q.explain })),
+    [activeTable, currentId]
+  );
+  const quizAts = useMemo(() => quizzes.flatMap((q) => (q.at === null ? [] : [q.at])), [quizzes]);
+
+  const seekAndPlay = useCallback(
+    (seconds: number) => {
+      ctrl?.seekTo(seconds);
+      ctrl?.play();
+    },
+    [ctrl]
+  );
+
+  const header = (
+    <AppHeader
+      route={{ name: "table", id: tableId }}
+      title={activeTable?.title}
+      needRefresh={needRefresh}
+      onApplyAppUpdate={onApplyAppUpdate}
+      hasContentUpdate={!isSample && sub.hasPendingUpdate}
+      onApplyContentUpdate={sub.applyPendingUpdate}
+    />
+  );
+
+  if (!isSample && sub.loading) {
+    return (
+      <>
+        {header}
+        <main className="mx-auto w-full max-w-5xl px-4 py-10">
+          <div className="aspect-video animate-pulse rounded-2xl bg-ink/8" />
+        </main>
+      </>
+    );
+  }
+
+  if (!activeTable || !currentVideo) {
+    return (
+      <>
+        {header}
+        <main className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
+          <img src={assetUrl("assets/empty-plate.png")} alt="" aria-hidden="true" className="mb-4 size-24 object-contain opacity-80" />
+          <p className="text-sm text-ink/75">{t.videoLoadError}</p>
+          <a href="#/" className="press mt-5 inline-flex min-h-11 items-center rounded-xl bg-accent-solid px-5 text-sm font-semibold text-white">
+            {t.navHome}
+          </a>
+        </main>
+      </>
+    );
+  }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6">
-      {hasPendingUpdate && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D96B43]/30 bg-[#D96B43]/10 px-4 py-3 text-sm"
-        >
-          <div className="flex items-center gap-2 font-medium text-[#1E1E22]">
-            <img
-              src={assetUrl("assets/icon-update.png")}
-              alt=""
-              aria-hidden="true"
-              className="h-5 w-5 object-contain"
-            />
-            <span>{t.contentUpdateBanner}</span>
-          </div>
-          <button
-            type="button"
-            onClick={applyPendingUpdate}
-            className="rounded-xl bg-[#D96B43] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:opacity-95 cursor-pointer"
-          >
-            {t.contentUpdateButton}
-          </button>
-        </div>
-      )}
-
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="truncate text-lg font-semibold text-[#1E1E22] sm:text-xl">
-          {activeTable.title}
-        </h1>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(320px,1fr)]">
-        <section className="rounded-2xl border border-black/10 bg-white shadow-2xs">
-          {currentVideo ? (
+    <>
+      {header}
+      <main className="tbl" data-panel={panel.mounted ? "on" : "off"}>
+        <section className="tbl-video min-w-0">
+          <div className="stage-card">
             <YouTubeStage
-              videoId={currentVideo.videoId ?? currentVideo.id}
-              skips={currentSkips}
+              videoId={currentId ?? currentVideo.id}
+              skips={skips}
               onRequestNext={handleNext}
+              onController={setCtrl}
+              onOverlayHost={setOverlayHost}
+              onSkipped={setSkipEvent}
+              onFullscreenChange={setIsFs}
+              onSurfaceTap={handleTap}
             />
-          ) : (
-            <p className="p-6 text-center text-sm">{t.videoLoadError}</p>
-          )}
+            {dockMode && <div ref={setDockEl} />}
+          </div>
         </section>
 
-        <aside className="flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xs">
-          <div className="grid grid-cols-4 border-b border-black/8 bg-[#FAF8F5]/60 p-1.5 gap-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab("notes")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition cursor-pointer ${
-                activeTab === "notes"
-                  ? "bg-white text-[#1E1E22] shadow-2xs"
-                  : "text-[#1E1E22]/65 hover:text-[#1E1E22]"
-              }`}
-            >
-              <img
-                src={assetUrl("assets/icon-timed-note.png")}
-                alt=""
-                aria-hidden="true"
-                className="h-4 w-4 object-contain"
-              />
-              <span className="truncate">{t.tabNotes}</span>
-            </button>
+        {panel.mounted && (
+          <aside className={`tbl-panel ${panel.state === "in" ? "slide-in" : "slide-out"}`}>
+            <SidePanel
+              videos={videos}
+              videoIndex={videoIndex}
+              onSelectVideo={setVideoIndex}
+              notes={notes}
+              refs={refs}
+              quizzes={quizzes}
+              activeNoteAt={activeNoteAt}
+              onSeek={seekAndPlay}
+            />
+          </aside>
+        )}
+      </main>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("refs")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition cursor-pointer ${
-                activeTab === "refs"
-                  ? "bg-white text-[#1E1E22] shadow-2xs"
-                  : "text-[#1E1E22]/65 hover:text-[#1E1E22]"
-              }`}
-            >
-              <img
-                src={assetUrl("assets/icon-ref-card.png")}
-                alt=""
-                aria-hidden="true"
-                className="h-4 w-4 object-contain"
-              />
-              <span className="truncate">{t.tabRefs}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("quiz")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition cursor-pointer ${
-                activeTab === "quiz"
-                  ? "bg-white text-[#1E1E22] shadow-2xs"
-                  : "text-[#1E1E22]/65 hover:text-[#1E1E22]"
-              }`}
-            >
-              <img
-                src={assetUrl("assets/icon-quiz.png")}
-                alt=""
-                aria-hidden="true"
-                className="h-4 w-4 object-contain"
-              />
-              <span className="truncate">{t.tabQuiz}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("playlist")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium transition cursor-pointer ${
-                activeTab === "playlist"
-                  ? "bg-white text-[#1E1E22] shadow-2xs"
-                  : "text-[#1E1E22]/65 hover:text-[#1E1E22]"
-              }`}
-            >
-              <img
-                src={assetUrl("assets/icon-playlist.png")}
-                alt=""
-                aria-hidden="true"
-                className="h-4 w-4 object-contain"
-              />
-              <span className="truncate">{t.tabPlaylist}</span>
-            </button>
-          </div>
-
-          <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
-            {activeTab === "notes" &&
-              (notes.length === 0 ? (
-                <p className="py-8 text-center text-[#1E1E22]/55">
-                  {t.emptyNotes}
-                </p>
-              ) : (
-                notes.map((note, idx) => (
-                  <div
-                    key={`${note.v}-${String(note.at)}-${idx}`}
-                    className="rounded-xl border border-black/8 bg-[#FAF8F5] p-3"
-                  >
-                    <div className="mb-1 text-xs font-semibold text-[#D96B43]">
-                      {String(note.at)}
-                    </div>
-                    <p className="whitespace-pre-wrap text-[#1E1E22]">
-                      {note.md}
-                    </p>
-                  </div>
-                ))
-              ))}
-
-            {activeTab === "refs" &&
-              (refs.length === 0 ? (
-                <p className="py-8 text-center text-[#1E1E22]/55">
-                  {t.emptyRefs}
-                </p>
-              ) : (
-                refs.map((refItem, idx) => (
-                  <div
-                    key={`${refItem.title}-${idx}`}
-                    className="rounded-xl border border-black/8 bg-[#FAF8F5] p-3"
-                  >
-                    <h3 className="font-semibold text-[#1E1E22]">
-                      {refItem.title}
-                    </h3>
-                    <p className="mt-1 whitespace-pre-wrap text-xs text-[#1E1E22]/75">
-                      {refItem.summary}
-                    </p>
-                    <a
-                      href={refItem.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#D96B43] hover:underline"
-                    >
-                      <span>{t.refOpenSource}</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
-                ))
-              ))}
-
-            {activeTab === "quiz" &&
-              (quizzes.length === 0 ? (
-                <p className="py-8 text-center text-[#1E1E22]/55">
-                  {t.emptyQuiz}
-                </p>
-              ) : (
-                quizzes.map((quiz, idx) => (
-                  <div
-                    key={`${quiz.q}-${idx}`}
-                    className="rounded-xl border border-black/8 bg-[#FAF8F5] p-3"
-                  >
-                    <p className="font-medium text-[#1E1E22]">{quiz.q}</p>
-                    <ul className="mt-2 space-y-1 text-xs text-[#1E1E22]/80">
-                      {quiz.options.map((opt, optIdx) => (
-                        <li
-                          key={optIdx}
-                          className="rounded-lg bg-white px-2.5 py-1.5"
-                        >
-                          {opt}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))
-              ))}
-
-            {activeTab === "playlist" && (
-              <ul className="space-y-2">
-                {videos.map((vid, idx) => (
-                  <li
-                    key={vid.id || idx}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-black/8 bg-[#FAF8F5] px-3 py-2.5"
-                  >
-                    <span className="truncate font-medium text-[#1E1E22]">
-                      {vid.title || vid.url}
-                    </span>
-                    <a
-                      href={vid.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="shrink-0 text-xs font-semibold text-[#D96B43] hover:underline"
-                    >
-                      {t.openOnYoutube}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </aside>
-      </div>
-    </main>
+      {ctrl && overlayHost && (
+        <PlayerHud
+          ctrl={ctrl}
+          overlayHost={overlayHost}
+          dockHost={dockMode ? dockEl : null}
+          videoId={currentId ?? currentVideo.id}
+          skips={skips}
+          notes={notes}
+          quizAts={quizAts}
+          skipEvent={skipEvent}
+          isFullscreen={isFs}
+          panelOpen={panelOpen}
+          showPill={isFs || !panelOpen}
+          activity={activity}
+          onTogglePanel={togglePanel}
+          onActiveNote={setActiveNoteAt}
+        />
+      )}
+    </>
   );
 }
+

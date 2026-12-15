@@ -14,7 +14,7 @@ Path aliases: `@config/*` `@i18n/*` `@contracts/*` `@features/*` `@shared/*` (ts
 | player | `src/features/player/` | YouTube IFrame engine, Smart Skip state machine, stage view, fullscreen |
 | side-panel | `src/features/side-panel/` | Lesson page (`table.view.tsx`): notes/refs/quiz/playlist tabs |
 | chef | `src/features/chef/` | `#/chef[/:id]` JSON dropzone + manual editor |
-| settings | `src/features/settings/` | App header, language, theme, PWA update button |
+| settings | `src/features/settings/` | App header, `theme.css` + `theme-picker`, `sfx.*` micro-SFX, in-app browser banner, PWA update button |
 | contracts | `src/contracts/` | zod lesson schema, tolerant parser, sample lessons |
 | shared | `src/shared/` | `router.ts`, `table.store.ts` (Firestore), `i18n.context.tsx`, `pwa-update.hook.ts`, `asset-url.ts` |
 
@@ -27,3 +27,10 @@ Path aliases: `@config/*` `@i18n/*` `@contracts/*` `@features/*` `@shared/*` (ts
 - Do NOT rename/remove DOM IDs `#chef-json` and `#chef-submit` (AI agents drive them); `#chef-json` stays an UNCONTROLLED textarea.
 - No ancestor of the YouTube stage may use `transform` or `overflow: hidden` (breaks CSS fullscreen).
 - `<YouTubeStage />` must stay memoized by `videoId`; never remount the iframe on data updates.
+
+## UI conventions (Step 3)
+- Colours come from tokens in `settings/theme.css` (`bg-canvas` `bg-surface` `text-ink` `bg-accent` `bg-accent-solid` `text-accent-ink`); no hex in components. `accent-solid` is OKLCH-locked at L <= 0.52 (white text >= 5:1) — use it for any fill carrying white text.
+- Animate only `transform` / `opacity` (atoms in `settings/motion.css`); everything respects `prefers-reduced-motion`.
+- SFX are synthesised (`sfx.dsp.ts` kit, `sfx.recipes.ts` sounds, `sfx.engine.ts` runtime). Every button gets a quiet `tap` automatically; opt out with `data-sfx="off"`. Never add audio files or music.
+- The YouTube stage exposes a `PlayerController` + overlay host; timeline, toast, note pill and controls are portaled in by `player-hud.view.tsx`. Stage callbacks passed from `table.view.tsx` must stay referentially stable.
+- `#/t/sample` is the built-in sample lesson (resolved locally, no Firestore).

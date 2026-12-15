@@ -156,12 +156,12 @@ export function ChefManual({ initial, isSaving, onSubmitRaw }: ChefManualProps) 
   };
 
   const inputClass =
-    "w-full rounded-lg border border-black/12 bg-[#FAF8F5] px-2.5 py-1.5 text-xs outline-none focus:border-[#D96B43]";
+    "w-full rounded-lg border border-ink/12 bg-canvas px-2.5 py-1.5 text-xs outline-none focus:border-accent";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="rounded-2xl border border-black/10 bg-white p-4">
-        <label htmlFor="manual-title" className="mb-1 block text-xs font-semibold text-[#1E1E22]/75">
+      <div className="rounded-2xl border border-ink/10 bg-surface p-4">
+        <label htmlFor="manual-title" className="mb-1 block text-xs font-semibold text-ink/75">
           {t.fieldTitle}
         </label>
         <input
@@ -173,17 +173,17 @@ export function ChefManual({ initial, isSaving, onSubmitRaw }: ChefManualProps) 
       </div>
 
       {SECTIONS.map((section) => (
-        <fieldset key={section.key} className="space-y-2 rounded-2xl border border-black/10 bg-white p-4">
-          <legend className="px-1 text-xs font-semibold tracking-wide text-[#1E1E22]/75 uppercase">
+        <fieldset key={section.key} className="space-y-2 rounded-2xl border border-ink/10 bg-surface p-4">
+          <legend className="px-1 text-xs font-semibold tracking-wide text-ink/75 uppercase">
             {t[section.title]}
           </legend>
           {draft[section.key].map((row, i) => (
-            <div key={i} className="grid gap-2 rounded-xl bg-[#FAF8F5] p-3 sm:grid-cols-2">
+            <div key={i} className="grid gap-2 rounded-xl bg-canvas p-3 sm:grid-cols-2">
               {section.fields.map((f) => {
                 const id = `m-${section.key}-${i}-${f.key}`;
                 return (
                   <div key={f.key} className={f.kind === "area" ? "sm:col-span-2" : ""}>
-                    <label htmlFor={id} className="mb-0.5 block text-[11px] font-medium text-[#1E1E22]/65">
+                    <label htmlFor={id} className="mb-0.5 block text-[11px] font-medium text-ink/65">
                       {t[f.label]}
                     </label>
                     {f.kind === "area" ? (
@@ -200,7 +200,7 @@ export function ChefManual({ initial, isSaving, onSubmitRaw }: ChefManualProps) 
                 type="button"
                 onClick={() => removeRow(section.key, i)}
                 aria-label={t.removeItem}
-                className="inline-flex w-fit cursor-pointer items-center gap-1 text-xs font-medium text-red-700"
+                className="inline-flex w-fit cursor-pointer items-center gap-1 text-xs font-medium text-bad"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {t.removeItem}
@@ -210,7 +210,7 @@ export function ChefManual({ initial, isSaving, onSubmitRaw }: ChefManualProps) 
           <button
             type="button"
             onClick={() => addRow(section)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-black/12 px-3 py-1.5 text-xs font-semibold"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-ink/12 px-3 py-1.5 text-xs font-semibold"
           >
             <Plus className="h-3.5 w-3.5" />
             {t.addItem}
@@ -223,7 +223,7 @@ export function ChefManual({ initial, isSaving, onSubmitRaw }: ChefManualProps) 
           id="chef-manual-submit"
           type="submit"
           disabled={isSaving}
-          className="min-h-11 cursor-pointer rounded-xl bg-[#D96B43] px-6 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-60"
+          className="min-h-11 cursor-pointer rounded-xl bg-accent-solid px-6 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-60"
         >
           {isSaving ? t.savingStatus : t.saveAndGenerateLink}
         </button>
