@@ -8,7 +8,8 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: #faf8f5;
+  background: var(--surface);
+  color: var(--ink);
   border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
   cursor: pointer;
   flex: none;
@@ -19,16 +20,16 @@
   position: absolute;
   inset: -4px;
 }
-.ico-btn img {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
+.ico-btn svg {
+  width: 20px;
+  height: 20px;
   pointer-events: none;
 }
 .ico-btn:active {
   transform: scale(0.92);
 }
 .ico-btn[data-active="true"] {
+  color: var(--accent-ink);
   border-color: var(--accent);
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 35%, transparent);
 }
@@ -39,7 +40,7 @@
   top: 50%;
   height: 2px;
   border-radius: 2px;
-  background: #1e1e22;
+  background: currentColor;
   transform: rotate(-42deg);
   pointer-events: none;
 }

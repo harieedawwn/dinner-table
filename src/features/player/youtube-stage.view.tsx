@@ -38,6 +38,8 @@ function YouTubeStageInner(props: YouTubeStageProps) {
   const [errored, setErrored] = useState(false);
   // Until the first play the iframe owns taps (iOS only starts playback from a tap inside it).
   const [started, setStarted] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [thumbFallback, setThumbFallback] = useState(0);
   const { isFullscreen, cssFullscreen, toggle } = useFullscreen(wrapperRef);
   const toggleFsRef = useRef(toggle);
   toggleFsRef.current = toggle;
@@ -55,7 +57,10 @@ function YouTubeStageInner(props: YouTubeStageProps) {
       onRequestNext: () => propsRef.current.onRequestNext(),
       onNextBlocked: setBlocked,
       onError: () => setErrored(true),
-      onPlayState: (playing) => playing && setStarted(true),
+      onPlayState: (isPlaying) => {
+        setPlaying(isPlaying);
+        if (isPlaying) setStarted(true);
+      },
     });
     engine.setSkips(skipsRef.current);
     engineRef.current = engine;
@@ -91,6 +96,7 @@ function YouTubeStageInner(props: YouTubeStageProps) {
     if (loadedVideoIdRef.current === videoId) return;
     loadedVideoIdRef.current = videoId;
     setErrored(false);
+    setThumbFallback(0);
     engineRef.current?.loadVideo(videoId);
   }, [videoId]);
 
@@ -114,18 +120,59 @@ function YouTubeStageInner(props: YouTubeStageProps) {
         className="absolute inset-0 h-full w-full border-0"
       />
 
+      {!started && !errored && (
+        <div className="absolute inset-0 z-[1] bg-black">
+          <img
+            key={`${videoId}-${thumbFallback}`}
+            src={`https://i.ytimg.com/vi/${videoId}/${thumbFallback === 0 ? "maxresdefault" : "hqdefault"}.jpg`}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover"
+            onLoad={(e) => e.currentTarget.naturalWidth <= 120 && setThumbFallback(1)}
+            onError={() => setThumbFallback(1)}
+          />
+          <button
+            type="button"
+            data-sfx="off"
+            aria-label={t.playLabel}
+            title={t.playLabel}
+            className="absolute inset-0 grid h-full w-full cursor-pointer place-items-center bg-black/20"
+            onClick={() => {
+              // Direct call inside the click: iOS only honours playVideo() from a user gesture.
+              engineRef.current?.play();
+              props.onSurfaceTap();
+            }}
+          >
+            <span className="grid size-16 place-items-center rounded-full bg-black/55 text-white ring-1 ring-white/30">
+              <Play className="size-7 translate-x-0.5 fill-current" />
+            </span>
+          </button>
+        </div>
+      )}
+
       {started && !errored && !blocked && (
         <button
           type="button"
           data-sfx="off"
-          aria-hidden="true"
+          aria-label={playing ? t.pauseLabel : t.playLabel}
           tabIndex={-1}
-          className="absolute inset-0 h-full w-full cursor-default bg-transparent"
-          onClick={() => props.onSurfaceTap()}
-        />
+          className={`absolute inset-0 z-[1] grid h-full w-full cursor-pointer place-items-center ${
+            playing ? "bg-transparent" : "bg-black/30 backdrop-blur-[2px]"
+          }`}
+          onClick={() => {
+            engineRef.current?.isPlaying() ? engineRef.current.pause() : engineRef.current?.play();
+            props.onSurfaceTap();
+          }}
+        >
+          {!playing && (
+            <span className="grid size-14 place-items-center rounded-full bg-black/55 text-white ring-1 ring-white/30">
+              <Play className="size-6 translate-x-0.5 fill-current" />
+            </span>
+          )}
+        </button>
       )}
 
-      <div ref={props.onOverlayHost} className="pointer-events-none absolute inset-0" />
+      <div ref={props.onOverlayHost} className="pointer-events-none absolute inset-0 z-[2]" />
 
       {errored && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#161618] p-4 text-center text-sm text-white">

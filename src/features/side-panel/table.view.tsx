@@ -3,6 +3,7 @@ import { useI18n } from "@shared/i18n.context";
 import { useTableSubscription } from "@shared/table.store";
 import { assetUrl } from "@shared/asset-url";
 import { parseTime } from "@contracts/lesson.schema";
+import { matchesVideo } from "@contracts/match-video";
 import { getSampleTable, SAMPLE_TABLE_ID } from "@contracts/sample-lessons";
 import { useMediaQuery } from "@shared/use-media-query.hook";
 import { usePresence } from "@shared/use-presence.hook";
@@ -54,31 +55,31 @@ export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewP
   const skips = useMemo(
     () =>
       (activeTable?.skips ?? [])
-        .filter((sk) => sk.v === currentId)
+        .filter((sk) => matchesVideo(sk.v, currentVideo, videoIndex))
         .map((sk) => ({ start: Number(sk.start), end: Number(sk.end), reason: sk.reason })),
-    [activeTable, currentId]
+    [activeTable, currentVideo, videoIndex]
   );
   const notes = useMemo<HudNote[]>(
     () =>
       (activeTable?.notes ?? [])
-        .filter((n) => n.v === currentId)
+        .filter((n) => matchesVideo(n.v, currentVideo, videoIndex))
         .map((n) => ({ at: parseTime(n.at) ?? 0, duration: n.duration, pause: n.pause, md: n.md }))
         .sort((a, b) => a.at - b.at),
-    [activeTable, currentId]
+    [activeTable, currentVideo, videoIndex]
   );
   const refs = useMemo(
     () =>
       (activeTable?.refs ?? [])
-        .filter((r) => !r.v || r.v === currentId)
+        .filter((r) => !r.v || matchesVideo(r.v, currentVideo, videoIndex))
         .map((r) => ({ at: r.at == null ? null : parseTime(r.at), title: r.title, summary: r.summary, url: r.url })),
-    [activeTable, currentId]
+    [activeTable, currentVideo, videoIndex]
   );
   const quizzes = useMemo(
     () =>
       (activeTable?.quizzes ?? [])
-        .filter((q) => !q.v || q.v === currentId)
+        .filter((q) => !q.v || matchesVideo(q.v, currentVideo, videoIndex))
         .map((q) => ({ at: q.at == null ? null : parseTime(q.at), q: q.q, options: q.options, answer: q.answer, explain: q.explain })),
-    [activeTable, currentId]
+    [activeTable, currentVideo, videoIndex]
   );
   const quizAts = useMemo(() => quizzes.flatMap((q) => (q.at === null ? [] : [q.at])), [quizzes]);
 

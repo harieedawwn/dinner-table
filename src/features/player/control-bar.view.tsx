@@ -1,6 +1,5 @@
-import { Maximize2, Minimize2, Pause, Play } from "lucide-react";
+import { Maximize2, Minimize2, Pause, PanelRight, Play, Scissors } from "lucide-react";
 import { useI18n } from "@shared/i18n.context";
-import { assetUrl } from "@shared/asset-url";
 import { formatClock } from "@shared/format-time";
 import { Timeline, type TimelineProps } from "./timeline.view";
 
@@ -43,6 +42,7 @@ export function ControlBar(p: ControlBarProps) {
         duration={p.duration}
         skips={p.skips}
         noteAts={p.noteAts}
+        noteTexts={p.noteTexts}
         quizAts={p.quizAts}
         onSeek={p.onSeek}
         glass={glass}
@@ -89,7 +89,7 @@ export function ControlBar(p: ControlBarProps) {
           data-active={p.smartSkip}
           onClick={p.onToggleSmartSkip}
         >
-          <img src={assetUrl("assets/icon-smart-skip.png")} alt="" aria-hidden="true" className={p.smartSkip ? "" : "opacity-40 grayscale"} />
+          <Scissors size={20} strokeWidth={2} aria-hidden="true" className={p.smartSkip ? "" : "opacity-45"} />
         </button>
         <button
           type="button"
@@ -100,10 +100,10 @@ export function ControlBar(p: ControlBarProps) {
           data-active={p.panelOpen}
           onClick={p.onTogglePanel}
         >
-          <img src={assetUrl("assets/icon-splitview.png")} alt="" aria-hidden="true" />
+          <PanelRight size={20} strokeWidth={2} aria-hidden="true" />
         </button>
         <button type="button" className="ico-btn" aria-label={fsLabel} title={fsLabel} onClick={p.onToggleFullscreen}>
-          {p.isFullscreen ? <Minimize2 className="size-[18px] text-[#1e1e22]" /> : <Maximize2 className="size-[18px] text-[#1e1e22]" />}
+          {p.isFullscreen ? <Minimize2 size={20} strokeWidth={2} aria-hidden="true" /> : <Maximize2 size={20} strokeWidth={2} aria-hidden="true" />}
         </button>
       </div>
     </div>

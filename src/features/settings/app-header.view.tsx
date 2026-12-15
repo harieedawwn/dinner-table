@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ChefHat } from "lucide-react";
 import { LangSwitchButton, useI18n } from "@shared/i18n.context";
 import type { AppRoute } from "@shared/router";
 import { assetUrl } from "@shared/asset-url";
@@ -64,7 +65,7 @@ export function AppHeader({ route, title, needRefresh, onApplyAppUpdate, hasCont
             title={t.navEditor}
             data-active={route.name === "chef"}
           >
-            <img src={assetUrl("assets/icon-chef.png")} alt="" aria-hidden="true" />
+            <ChefHat size={20} strokeWidth={2} aria-hidden="true" />
           </a>
           {showUpdate && (
             <button

@@ -63,8 +63,9 @@ const videoSchema = z
       ctx.addIssue({ code: "custom", message: `no YouTube ID found in "${source}"` });
       return z.NEVER;
     }
+    // Keep the author's own id ("v1", "v2"…); parseLessonText fills a `v{n}` fallback when absent.
     const item: LessonVideoItem = {
-      id: videoId,
+      id: obj.id?.trim() ?? "",
       videoId,
       url: `https://www.youtube.com/watch?v=${videoId}`,
     };
@@ -185,7 +186,7 @@ export function parseLessonText(rawText: string): LessonParseResult {
 
   const lesson: TablePayload = {
     title,
-    videos,
+    videos: videos.map((v, i) => (v.id ? v : { ...v, id: `v${i + 1}` })),
     skips: collect("skips", obj.skips, skipSchema, errors),
     notes: collect("notes", obj.notes, noteSchema, errors),
     refs: collect("refs", obj.refs, refSchema, errors),

@@ -1,18 +1,18 @@
 import { useRef } from "react";
 import { useI18n } from "@shared/i18n.context";
-import { assetUrl } from "@shared/asset-url";
+import { Undo2 } from "lucide-react";
 import { usePresence } from "@shared/use-presence.hook";
 import type { SkipEvent } from "./player-controller";
 
 interface UnskipToastProps {
   event: SkipEvent | null;
-  /** CSS length above the bottom edge (clears the controls when they are overlaid). */
-  bottom: string;
+  /** CSS length below the top edge (the toast sits top-left, clear of subtitles and the controls). */
+  top: string;
   onUnskip: (ev: SkipEvent) => void;
 }
 
 /** 5 s toast: spring-in, thin countdown bar (CSS-driven, restarts per skip), one-tap "watch anyway". */
-export function UnskipToast({ event, bottom, onUnskip }: UnskipToastProps) {
+export function UnskipToast({ event, top, onUnskip }: UnskipToastProps) {
   const { t } = useI18n();
   const last = useRef<SkipEvent | null>(null);
   if (event) last.current = event;
@@ -25,13 +25,13 @@ export function UnskipToast({ event, bottom, onUnskip }: UnskipToastProps) {
       key={ev.id}
       role="status"
       aria-live="polite"
-      className={`glass pointer-events-auto absolute left-[max(12px,env(safe-area-inset-left))] right-[max(12px,env(safe-area-inset-right))] flex max-w-sm items-center gap-2.5 rounded-2xl py-2 pl-2 pr-2.5 text-xs shadow-lg transition-[bottom] ${
+      className={`glass pointer-events-auto absolute left-[max(12px,env(safe-area-inset-left))] right-[max(12px,env(safe-area-inset-right))] flex max-w-sm items-center gap-2.5 rounded-2xl py-2 pl-2 pr-2.5 text-xs shadow-lg transition-[top] ${
         state === "in" ? "pop-in" : "pop-out"
       }`}
-      style={{ bottom }}
+      style={{ top }}
     >
-      <span className="grid size-9 flex-none place-items-center rounded-xl bg-[#faf8f5]">
-        <img src={assetUrl("assets/icon-unskip.png")} alt="" aria-hidden="true" className="size-6 object-contain" />
+      <span className="grid size-9 flex-none place-items-center rounded-xl bg-white/15">
+        <Undo2 size={20} strokeWidth={2} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate font-semibold">{t.unskipToast}</span>

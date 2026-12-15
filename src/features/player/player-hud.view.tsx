@@ -7,13 +7,12 @@ import { ControlBar, RATES } from "./control-bar.view";
 import { NotePill } from "./note-pill.view";
 import { UnskipToast } from "./unskip-toast.view";
 import { usePlayerClock } from "./use-player-clock.hook";
+import { usePlayerHotkeys } from "./use-player-hotkeys.hook";
 import { useTimedNote, type HudNote } from "./use-timed-note.hook";
 
 const TOAST_MS = 5000;
 const IDLE_HIDE_MS = 3200;
-/** Clears the floating bar (timeline + transport + safe area). */
-const BAR_CLEARANCE = "calc(env(safe-area-inset-bottom) + 108px)";
-const EDGE_CLEARANCE = "max(12px, env(safe-area-inset-bottom))";
+const TOP_CLEARANCE = "max(12px, env(safe-area-inset-top))";
 
 export interface PlayerHudProps {
   ctrl: PlayerController;
@@ -43,6 +42,8 @@ export function PlayerHud(p: PlayerHudProps) {
   const [rate, setRate] = useState(1);
   const [toast, setToast] = useState<SkipEvent | null>(null);
   const [awake, setAwake] = useState(true);
+
+  usePlayerHotkeys(ctrl);
 
   const docked = p.dockHost !== null && !p.isFullscreen;
   const note = useTimedNote(clock.time, p.notes, p.videoId, ctrl);
@@ -92,6 +93,7 @@ export function PlayerHud(p: PlayerHudProps) {
       isFullscreen={p.isFullscreen}
       skips={p.skips}
       noteAts={p.notes.map((n) => n.at)}
+      noteTexts={p.notes.map((n) => n.md)}
       quizAts={p.quizAts}
       onSeek={(s) => ctrl.seekTo(s)}
       onTogglePlay={() => ctrl.toggle()}
@@ -110,7 +112,7 @@ export function PlayerHud(p: PlayerHudProps) {
           {p.showPill && <NotePill note={note} />}
           <UnskipToast
             event={toast}
-            bottom={!docked && barVisible ? BAR_CLEARANCE : EDGE_CLEARANCE}
+            top={TOP_CLEARANCE}
             onUnskip={(ev) => {
               ctrl.unskip(ev);
               setToast(null);

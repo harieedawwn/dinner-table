@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Moon, Palette, Sun } from "lucide-react";
 import { useI18n } from "@shared/i18n.context";
-import { assetUrl } from "@shared/asset-url";
 import { ACCENT_SWATCHES, useTheme, type ThemeMode } from "./theme.store";
 
 const MODES: { id: ThemeMode; icon: typeof Sun }[] = [
@@ -47,7 +46,7 @@ export function ThemePicker() {
         title={t.themeLabel}
         onClick={() => setOpen((v) => !v)}
       >
-        <img src={assetUrl("assets/icon-theme.png")} alt="" aria-hidden="true" />
+        <Palette size={20} strokeWidth={2} aria-hidden="true" />
       </button>
 
       {open && (

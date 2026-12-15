@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useI18n } from "@shared/i18n.context";
-import { assetUrl } from "@shared/asset-url";
+import { BookOpen, ListVideo, CircleHelp, NotebookPen, type LucideIcon } from "lucide-react";
 import type { LessonVideoItem } from "@shared/table.store";
 import type { HudNote } from "@features/player/use-timed-note.hook";
 import { NotesTab } from "./notes-tab.view";
@@ -10,11 +10,11 @@ import { RefsTab, type PanelRef } from "./refs-tab.view";
 
 type PanelTabId = "notes" | "refs" | "quiz" | "playlist";
 
-const TABS: { id: PanelTabId; icon: string }[] = [
-  { id: "notes", icon: "assets/icon-timed-note.png" },
-  { id: "refs", icon: "assets/icon-ref-card.png" },
-  { id: "quiz", icon: "assets/icon-quiz.png" },
-  { id: "playlist", icon: "assets/icon-playlist.png" },
+const TABS: { id: PanelTabId; icon: LucideIcon }[] = [
+  { id: "notes", icon: NotebookPen },
+  { id: "refs", icon: BookOpen },
+  { id: "quiz", icon: CircleHelp },
+  { id: "playlist", icon: ListVideo },
 ];
 
 export interface SidePanelProps {
@@ -41,7 +41,7 @@ export function SidePanel(p: SidePanelProps) {
   return (
     <>
       <div role="tablist" className="flex flex-none border-b border-ink/10 px-1">
-        {TABS.map(({ id, icon }) => (
+        {TABS.map(({ id, icon: Icon }) => (
           <button
             key={id}
             type="button"
@@ -54,7 +54,7 @@ export function SidePanel(p: SidePanelProps) {
               tab === id ? "flex-[2.4] text-ink after:scale-x-100" : "flex-1 text-ink/55 after:scale-x-0"
             }`}
           >
-            <img src={assetUrl(icon)} alt="" aria-hidden="true" className={`size-[22px] flex-none rounded-md bg-[#faf8f5] object-contain p-px ${tab === id ? "" : "opacity-70"}`} />
+            <Icon size={22} strokeWidth={2} aria-hidden="true" className={`flex-none ${tab === id ? "text-accent-ink" : ""}`} />
             {tab === id && <span className="truncate">{labels[id]}</span>}
           </button>
         ))}

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useI18n } from "@shared/i18n.context";
-import { assetUrl } from "@shared/asset-url";
+import { Volume2, VolumeX } from "lucide-react";
 import { sfx } from "./sfx.engine";
 
 export function SoundToggle() {
@@ -21,8 +21,7 @@ export function SoundToggle() {
         if (muted) sfx.play("tap");
       }}
     >
-      <img src={assetUrl("assets/icon-sound.png")} alt="" aria-hidden="true" className={muted ? "opacity-40" : ""} />
-      {muted && <span aria-hidden="true" className="ico-slash" />}
+      {muted ? <VolumeX size={20} strokeWidth={2} aria-hidden="true" /> : <Volume2 size={20} strokeWidth={2} aria-hidden="true" />}
     </button>
   );
 }

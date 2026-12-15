@@ -15,6 +15,8 @@ export const KEYFRAME_BUFFER_S = 0.5;
 const SEEK_JUMP_S = 1.5;
 const END_GUARD_S = 1;
 const IOS_AUTOPLAY_TIMEOUT_MS = 2000;
+/** After a user seek, polling ignores getCurrentTime() while YouTube settles on the new position. */
+const SEEK_LOCK_MS = 700;
 
 export interface SkipSegment {
   start: number;
@@ -47,6 +49,8 @@ export class SmartSkipEngine {
   private pendingRateRestore = false;
   private nextCheckTimer: number | null = null;
   private disposed = false;
+  private seekLockUntil = 0;
+  private seekTarget = 0;
 
   constructor(
     private readonly iframe: HTMLIFrameElement,
@@ -77,6 +81,7 @@ export class SmartSkipEngine {
   }
 
   getTime(): number {
+    if (Date.now() < this.seekLockUntil) return this.seekTarget;
     return this.player?.getCurrentTime?.() ?? 0;
   }
 
@@ -105,6 +110,8 @@ export class SmartSkipEngine {
   seekTo(seconds: number): void {
     if (!this.player) return;
     this.player.seekTo(seconds, true);
+    this.seekTarget = seconds;
+    this.seekLockUntil = Date.now() + SEEK_LOCK_MS;
     this.prevTime = null;
   }
 
@@ -197,6 +204,7 @@ export class SmartSkipEngine {
   private tick(): void {
     const player = this.player;
     if (!player || this.disposed) return;
+    if (Date.now() < this.seekLockUntil) return;
     const cur = player.getCurrentTime();
     const prev = this.prevTime;
     this.prevTime = cur;
