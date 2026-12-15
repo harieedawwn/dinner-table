@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #FAF8F5;
+  --text-primary: #1E1E22;
+  --accent: #D96B43;
+}
+
+html,
+body,
+#root {
+  min-height: 100dvh;
+}
