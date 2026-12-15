@@ -83,3 +83,13 @@
   --color-accent-ink: var(--accent-ink);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
+
+/* Content sitting on a dark glass card (video pop-ups): re-pins the ink tokens so Markdown/KaTeX stay legible in any theme. */
+.on-dark {
+  color-scheme: dark;
+  --ink: #F5F2EC;
+  --accent-ink: #FFB08F;
+  --good: #5ed19b;
+  --bad: #ff8a9c;
+  color: var(--ink);
+}

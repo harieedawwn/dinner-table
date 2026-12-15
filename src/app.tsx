@@ -26,7 +26,7 @@ function AppShell() {
       {route.name === "home" && <Home />}
       {route.name === "table" && (
         <Suspense fallback={<AppHeader route={route} needRefresh={needRefresh} onApplyAppUpdate={applyAppUpdate} />}>
-          <TableView tableId={route.id} needRefresh={needRefresh} onApplyAppUpdate={applyAppUpdate} />
+          <TableView key={route.id} tableId={route.id} needRefresh={needRefresh} onApplyAppUpdate={applyAppUpdate} />
         </Suspense>
       )}
       {route.name === "chef" && <ChefView existingId={route.id} />}

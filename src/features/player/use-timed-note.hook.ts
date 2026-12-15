@@ -7,9 +7,17 @@ export interface HudNote {
   duration?: number;
   pause?: boolean;
   md: string;
+  /** Pop-ups cover both Timed Notes and timed References. */
+  kind?: "note" | "ref";
+  /** References: the heading shown above the summary. */
+  title?: string;
 }
 
 const DEFAULT_SHOW_S = 6;
+const DEFAULT_REF_S = 12;
+
+/** How long a pop-up stays up. */
+export const noteShowSeconds = (n: HudNote): number => n.duration ?? (n.kind === "ref" ? DEFAULT_REF_S : DEFAULT_SHOW_S);
 const CROSS_WINDOW_S = 1.2;
 
 /**
@@ -32,7 +40,7 @@ export function useTimedNote(
 
   useEffect(() => {
     for (const n of notes) {
-      const key = `${n.at}:${n.md}`;
+      const key = `${n.kind ?? "note"}:${n.at}:${n.md}`;
       if (time < n.at - 0.6) fired.current.delete(key);
       else if (time >= n.at && time < n.at + CROSS_WINDOW_S && !fired.current.has(key)) {
         fired.current.add(key);
@@ -45,7 +53,7 @@ export function useTimedNote(
 
   useEffect(() => {
     if (!active) return;
-    const id = window.setTimeout(() => setActive(null), (active.duration ?? DEFAULT_SHOW_S) * 1000);
+    const id = window.setTimeout(() => setActive(null), noteShowSeconds(active) * 1000);
     return () => window.clearTimeout(id);
   }, [active]);
 

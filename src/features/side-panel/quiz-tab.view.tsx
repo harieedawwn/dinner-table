@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { useI18n } from "@shared/i18n.context";
 import { sfx } from "@features/settings/sfx.engine";
-import { Markdown } from "./md.view";
+import { RichMath } from "@shared/rich-math.view";
 import { TimeChip } from "./time-chip.view";
 
 export interface PanelQuiz {
@@ -79,7 +79,7 @@ export function QuizTab({ quizzes, onSeek }: QuizTabProps) {
         {quiz.at !== null && <TimeChip at={quiz.at} onSeek={onSeek} />}
       </div>
 
-      <Markdown md={quiz.q} className="text-[15px] font-medium" />
+      <RichMath md={quiz.q} className="text-[15px] font-medium" />
 
       <ul className="space-y-2">
         {quiz.options.map((opt, i) => {
@@ -110,7 +110,7 @@ export function QuizTab({ quizzes, onSeek }: QuizTabProps) {
                 >
                   {showRight ? <Check className="size-3.5" /> : showWrong ? <X className="size-3.5" /> : String.fromCharCode(65 + i)}
                 </span>
-                <Markdown md={opt} inline className="min-w-0 flex-1" />
+                <RichMath md={opt} inline className="min-w-0 flex-1" />
               </button>
             </li>
           );
@@ -122,7 +122,7 @@ export function QuizTab({ quizzes, onSeek }: QuizTabProps) {
           <div className={`font-semibold ${correct ? "text-good" : "text-bad"}`}>
             {correct ? t.quizCorrect : t.quizWrong}
           </div>
-          {quiz.explain && <Markdown md={quiz.explain} className="mt-1 text-[13px]" />}
+          {quiz.explain && <RichMath md={quiz.explain} className="mt-1 text-[13px]" />}
         </div>
       )}
 

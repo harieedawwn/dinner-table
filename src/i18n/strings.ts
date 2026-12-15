@@ -118,6 +118,40 @@ export interface UIStrings {
   quizOf: string;
   noteMarker: string;
   quizMarker: string;
+
+  // Settings popover
+  settingsLabel: string;
+  settingsSound: string;
+  settingsSkipSection: string;
+  settingsSkipFx: string;
+  settingsFxSpeed: string;
+  fxSpeedFast: string;
+  fxSpeedStandard: string;
+  settingsSkipBuffer: string;
+  settingsSkipBufferHint: string;
+  bufferValueFormat: string;
+
+  // Skip transition
+  skipFxSaved: string;
+  skipFxDefaultReason: string;
+
+  // Side panel: List / Focus
+  panelModeLabel: string;
+  panelModeList: string;
+  panelModeFocus: string;
+  focusPrev: string;
+  focusNext: string;
+  focusLive: string;
+  focusEmpty: string;
+  focusWaiting: string;
+  focusUpcoming: string;
+  focusCounter: string;
+  notePopupOpenPanel: string;
+
+  // Home: PWA quick open + resume
+  pasteAndOpen: string;
+  pasteNoLink: string;
+  resumeFormat: string;
 }
 
 export const STRINGS: Record<Lang, UIStrings> = { vi: VI, en: EN };

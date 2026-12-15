@@ -61,6 +61,7 @@ export function extractTableIdFromInput(rawInput: string): string | null {
   const trimmed = rawInput.trim();
   if (!trimmed) return null;
 
+  // Link anywhere in the text (Gemini / Zalo often wrap it in a sentence); tracking params after the ID are cut off.
   const hashMatch = trimmed.match(/#\/t\/([^/?&#\s]+)/);
   if (hashMatch && hashMatch[1]) {
     return decodeURIComponent(hashMatch[1]);
@@ -71,8 +72,10 @@ export function extractTableIdFromInput(rawInput: string): string | null {
     return decodeURIComponent(pathMatch[1]);
   }
 
-  if (/^[A-Za-z0-9_-]{4,64}$/.test(trimmed)) {
-    return trimmed;
+  // A bare ID, possibly glued to tracking params: `abc123?zarsrc=30`.
+  const bare = trimmed.split(/[?&#]/)[0] ?? "";
+  if (/^[A-Za-z0-9_-]{4,64}$/.test(bare)) {
+    return bare;
   }
 
   return null;

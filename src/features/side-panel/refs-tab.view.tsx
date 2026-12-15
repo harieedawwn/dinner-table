@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { useI18n } from "@shared/i18n.context";
-import { Markdown } from "./md.view";
+import { RichMath } from "@shared/rich-math.view";
 import { TimeChip } from "./time-chip.view";
 
 export interface PanelRef {
@@ -23,8 +23,10 @@ export function RefsTab({ refs, onSeek }: { refs: PanelRef[]; onSeek: (seconds: 
               <TimeChip at={r.at} onSeek={onSeek} />
             </div>
           )}
-          <h3 className="font-semibold leading-snug">{r.title}</h3>
-          <Markdown md={r.summary} className="mt-1 text-[13px] text-ink/75" />
+          <h3 className="font-semibold leading-snug">
+            <RichMath md={r.title} inline />
+          </h3>
+          <RichMath md={r.summary} className="mt-1.5 text-sm text-ink/85" />
           <a
             href={r.url}
             target="_blank"

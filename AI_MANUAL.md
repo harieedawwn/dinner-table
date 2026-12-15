@@ -6,9 +6,19 @@ Khi người dùng gửi file này kèm 1 hoặc nhiều link YouTube học tậ
 ## Bước 1: Phân tích video & Soạn dữ liệu học tập (JSON)
 - Đọc kỹ transcript / nội dung các video YouTube được gửi (có thể gộp nhiều video thành 1 playlist liền mạch).
 - **Cắt ảo thông minh (`skips`):** Đánh dấu các đoạn thừa (mở đầu dài dòng, giao lưu, quảng cáo, đoạn đọc sách không cần thiết, nghỉ giải lao). Không cắt lẹm vào câu đang giảng.
-- **Ghi chú nối mạch (`notes`):** Ngay sau mỗi đoạn bị cắt (hoặc tại ý quan trọng), thêm 1 ghi chú ngắn (`duration`: 6–12 giây) giải thích ngữ cảnh vừa nhảy qua để người học không bị hụt mạch. Hỗ trợ Markdown và công thức Toán/Lý dạng KaTeX (`$...$` hoặc `$$...$$`). Chỉ đặt `"pause": true` khi ghi chú thật sự dài cần dừng video để đọc.
+- **Ghi chú nối mạch (`notes`):** Ngay sau mỗi đoạn bị cắt (hoặc tại ý quan trọng), thêm 1 ghi chú ngắn (`duration`: 6–12 giây) giải thích ngữ cảnh vừa nhảy qua để người học không bị hụt mạch. Hỗ trợ Markdown, công thức LaTeX và `==nhấn mạnh==` (xem mục "Công thức & định dạng" bên dưới). Chỉ đặt `"pause": true` khi ghi chú thật sự dài cần dừng video để đọc.
 - **Tài liệu tham khảo (`refs`):** Nếu trong video có bài tập/ví dụ (VD: Toán/Lý/Hóa SGK), tìm lời giải chuẩn trên web (như Loigiaihay...) rồi tóm tắt gọn các bước giải vào `summary` kèm `url` gốc để người học xem ngay không bị quảng cáo làm phiền.
 - **Trắc nghiệm (`quizzes`):** Tạo câu hỏi ôn tập ngắn (đặt `at: null` để hiện ở cuối bài, hoặc gắn mốc thời gian cụ thể nếu muốn kiểm tra giữa chừng).
+
+### Công thức & định dạng (áp dụng cho `notes[].md`, `refs[].title`, `refs[].summary`, `quizzes[].q`, `quizzes[].options`, `quizzes[].explain`)
+Web render bằng Markdown + KaTeX + mhchem. **Luôn viết mọi công thức Toán/Lý/Hóa bằng LaTeX**, KHÔNG viết chữ thô như `lim(1/n^k)=0`, `u_n`, `√(2n^2+1)`:
+- Toán: `$\lim_{n\to\infty}\frac{1}{n^k}=0$`, `$u_n$`, `$\sqrt{2n^2+1}$`; công thức đứng riêng một dòng dùng `$$...$$`. Chấp nhận cả `\(...\)` và `\[...\]`.
+- Hóa học: `$\ce{2H2 + O2 -> 2H2O}$`, `$\ce{H2SO4}$`, `$\ce{Fe^{3+}}$`.
+- Vật lý / đơn vị: `$\pu{9.8 m s-2}$`, `$\pu{286 kJ mol-1}$`, `$F = ma$`.
+- Trong chuỗi JSON, mỗi dấu `\` phải viết gấp đôi thành `\\` (ví dụ `"$\\frac{1}{2}$"`). Web tự sửa khi lỡ gõ thừa `\\`, nhưng đừng dựa vào đó.
+- Nhấn ý trọng tâm: `==chữ nổi bật==`. Ý cần lưu ý: `> trích dẫn` (hiện thành khung nổi bật; `> [!TIP] ...` khung xanh, `> [!WARNING] ...` khung đỏ).
+- Ảnh minh họa (nếu có link ảnh công khai): `![mô tả](https://...png)`; chỉ nhận `https://`.
+- `refs[].summary`: mỗi bước giải một dòng, mọi công thức đều bọc trong `$...$`.
 
 ## Bước 2: Định dạng JSON phẳng (Flat Schema)
 Luôn kết thúc bằng `"_end": true` để web xác nhận JSON không bị cắt cụt. Thời gian chấp nhận cả số giây (`195`) lẫn chuỗi `"MM:SS"` hoặc `"HH:MM:SS"`.

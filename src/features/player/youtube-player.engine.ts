@@ -9,6 +9,9 @@ import {
   YT_STATE,
   type YTPlayer,
 } from "./youtube-api";
+import { effectiveCut } from "./skip-buffer";
+import { FX_TIMING } from "./skip-fx.timing";
+import type { FxSpeed } from "@features/settings/player-prefs.store";
 
 export const POLL_MS = 200;
 export const KEYFRAME_BUFFER_S = 0.5;
@@ -24,8 +27,25 @@ export interface SkipSegment {
   reason?: string;
 }
 
+export interface SkipInfo {
+  seg: SkipSegment;
+  saved: number;
+  target: number;
+  fx: boolean;
+  fxSpeed: FxSpeed;
+}
+
+export interface SkipPrefs {
+  skipFx: boolean;
+  fxSpeed: FxSpeed;
+  leadInSec: number;
+  leadOutSec: number;
+}
+
 export interface EngineCallbacks {
-  onAutoSkip: (seg: SkipSegment) => void;
+  onAutoSkip: (info: SkipInfo) => void;
+  /** Read at the moment of each skip, so settings changes apply immediately. */
+  getPrefs: () => SkipPrefs;
   onRequestNext: () => void;
   onNextBlocked: (blocked: boolean) => void;
   onError: (code: number) => void;
@@ -51,6 +71,8 @@ export class SmartSkipEngine {
   private disposed = false;
   private seekLockUntil = 0;
   private seekTarget = 0;
+  /** A skip is waiting for its transition scrim before the seek. */
+  private skipTimer: number | null = null;
 
   constructor(
     private readonly iframe: HTMLIFrameElement,
@@ -109,6 +131,7 @@ export class SmartSkipEngine {
   /** User-driven seek (timeline / note chips). Never auto-cuts the segment the user lands in. */
   seekTo(seconds: number): void {
     if (!this.player) return;
+    this.cancelPendingSkip();
     this.player.seekTo(seconds, true);
     this.seekTarget = seconds;
     this.seekLockUntil = Date.now() + SEEK_LOCK_MS;
@@ -147,6 +170,7 @@ export class SmartSkipEngine {
   /** Jump back to the start of a just-skipped segment and ignore it until playback leaves it. */
   unskip(seg: SkipSegment): void {
     if (!this.player) return;
+    this.cancelPendingSkip();
     this.suppressed.add(segKey(seg));
     this.player.seekTo(seg.start, true);
     this.prevTime = seg.start;
@@ -156,10 +180,18 @@ export class SmartSkipEngine {
   dispose(): void {
     this.disposed = true;
     this.stopPolling();
+    this.cancelPendingSkip();
     if (this.nextCheckTimer !== null) window.clearTimeout(this.nextCheckTimer);
   }
 
+  private cancelPendingSkip(): void {
+    if (this.skipTimer === null) return;
+    window.clearTimeout(this.skipTimer);
+    this.skipTimer = null;
+  }
+
   private resetTracking(): void {
+    this.cancelPendingSkip();
     this.prevTime = null;
     this.lastSkipped = null;
     this.suppressed.clear();
@@ -204,7 +236,7 @@ export class SmartSkipEngine {
   private tick(): void {
     const player = this.player;
     if (!player || this.disposed) return;
-    if (Date.now() < this.seekLockUntil) return;
+    if (Date.now() < this.seekLockUntil || this.skipTimer !== null) return;
     const cur = player.getCurrentTime();
     const prev = this.prevTime;
     this.prevTime = cur;
@@ -218,8 +250,10 @@ export class SmartSkipEngine {
     // A big jump means the user scrubbed: never auto-cut a segment they landed in.
     if (Math.abs(cur - prev) > SEEK_JUMP_S) return;
 
+    const { leadInSec, leadOutSec } = this.cb.getPrefs();
     for (const seg of this.skips) {
-      if (!(prev < seg.start && cur >= seg.start && cur < seg.end)) continue;
+      const cut = effectiveCut(seg, leadInSec, leadOutSec);
+      if (!(prev < cut.from && cur >= cut.from && cur < cut.to)) continue;
       if (this.suppressed.has(segKey(seg))) continue;
       if (
         this.lastSkipped === seg &&
@@ -228,21 +262,36 @@ export class SmartSkipEngine {
       ) {
         continue;
       }
-      this.applySkip(seg, player);
+      this.applySkip(seg, cut.to, cur, player);
       return;
     }
   }
 
-  private applySkip(seg: SkipSegment, player: YTPlayer): void {
+  private applySkip(seg: SkipSegment, target: number, cur: number, player: YTPlayer): void {
+    const prefs = this.cb.getPrefs();
     const duration = player.getDuration();
-    this.cb.onAutoSkip(seg);
-    if (duration > 0 && seg.end >= duration - END_GUARD_S) {
-      this.cb.onRequestNext();
+    const toEnd = duration > 0 && seg.end >= duration - END_GUARD_S;
+    const fx = prefs.skipFx;
+    this.cb.onAutoSkip({ seg, saved: Math.max(0, target - cur), target, fx, fxSpeed: prefs.fxSpeed });
+
+    const jump = () => {
+      this.skipTimer = null;
+      if (this.disposed) return;
+      if (toEnd) {
+        this.cb.onRequestNext();
+        return;
+      }
+      this.lastSkipped = seg;
+      this.lastSkippedAt = Date.now();
+      player.seekTo(target, true);
+      this.prevTime = target;
+    };
+
+    if (!fx) {
+      jump();
       return;
     }
-    this.lastSkipped = seg;
-    this.lastSkippedAt = Date.now();
-    player.seekTo(seg.end, true);
-    this.prevTime = seg.end;
+    // The seek happens under the fully opaque scrim, so YouTube's buffering frame is never visible.
+    this.skipTimer = window.setTimeout(jump, FX_TIMING[prefs.fxSpeed].inMs + 20);
   }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useI18n } from "@shared/i18n.context";
 import type { HudNote } from "@features/player/use-timed-note.hook";
-import { Markdown } from "./md.view";
+import { RichMath } from "@shared/rich-math.view";
 import { TimeChip } from "./time-chip.view";
 
 interface NotesTabProps {
@@ -36,7 +36,7 @@ export function NotesTab({ notes, activeAt, onSeek }: NotesTabProps) {
             <div className="mb-2">
               <TimeChip at={n.at} onSeek={onSeek} />
             </div>
-            <Markdown md={n.md} />
+            <RichMath md={n.md} />
           </li>
         );
       })}

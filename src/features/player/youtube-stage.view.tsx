@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { useI18n } from "@shared/i18n.context";
 import { buildEmbedSrc } from "./youtube-api";
+import { playerPrefs } from "@features/settings/player-prefs.store";
 import { SmartSkipEngine, type SkipSegment } from "./youtube-player.engine";
 import { useFullscreen } from "./use-fullscreen.hook";
 import type { PlayerController, SkipEvent } from "./player-controller";
@@ -9,6 +10,8 @@ import type { PlayerController, SkipEvent } from "./player-controller";
 export interface YouTubeStageProps {
   videoId: string;
   skips: SkipSegment[];
+  /** Resume position (seconds) for the very first load only; later changes are ignored. */
+  startAt?: number;
   /** Fired when the current video ends (or its last segment is skipped); parent advances. */
   onRequestNext: () => void;
   onController: (ctrl: PlayerController | null) => void;
@@ -27,6 +30,7 @@ function YouTubeStageInner(props: YouTubeStageProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const engineRef = useRef<SmartSkipEngine | null>(null);
   const initialVideoIdRef = useRef(videoId);
+  const initialStartRef = useRef(props.startAt ?? 0);
   const loadedVideoIdRef = useRef(videoId);
   const skipsRef = useRef(skips);
   const propsRef = useRef(props);
@@ -52,8 +56,18 @@ function YouTubeStageInner(props: YouTubeStageProps) {
     const iframe = iframeRef.current;
     if (!iframe) return;
     const engine = new SmartSkipEngine(iframe, {
-      onAutoSkip: (seg) =>
-        propsRef.current.onSkipped({ id: ++skipIdRef.current, start: seg.start, end: seg.end, reason: seg.reason }),
+      getPrefs: () => playerPrefs.get(),
+      onAutoSkip: ({ seg, saved, target, fx, fxSpeed }) =>
+        propsRef.current.onSkipped({
+          id: ++skipIdRef.current,
+          start: seg.start,
+          end: seg.end,
+          reason: seg.reason,
+          saved,
+          target,
+          fx,
+          fxSpeed,
+        }),
       onRequestNext: () => propsRef.current.onRequestNext(),
       onNextBlocked: setBlocked,
       onError: () => setErrored(true),
@@ -114,7 +128,7 @@ function YouTubeStageInner(props: YouTubeStageProps) {
       <iframe
         ref={iframeRef}
         title={videoId}
-        src={buildEmbedSrc(initialVideoIdRef.current)}
+        src={buildEmbedSrc(initialVideoIdRef.current, initialStartRef.current)}
         referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         className="absolute inset-0 h-full w-full border-0"

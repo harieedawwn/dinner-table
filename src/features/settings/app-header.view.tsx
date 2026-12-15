@@ -5,8 +5,7 @@ import type { AppRoute } from "@shared/router";
 import { assetUrl } from "@shared/asset-url";
 import { SAMPLE_TABLE_ID } from "@contracts/sample-lessons";
 import { InAppBanner } from "./inapp-banner.view";
-import { SoundToggle } from "./sound-toggle.view";
-import { ThemePicker } from "./theme-picker.view";
+import { SettingsPopover } from "./settings-popover.view";
 import { sfx } from "./sfx.engine";
 
 interface AppHeaderProps {
@@ -21,7 +20,7 @@ interface AppHeaderProps {
   onApplyContentUpdate?: () => void;
 }
 
-/** Thin header: logo, title, language, theme, sound, editor, and a one-tap update only when there is one. */
+/** Thin header: logo, title, language, settings, editor, and a one-tap update only when there is one. */
 export function AppHeader({ route, title, needRefresh, onApplyAppUpdate, hasContentUpdate = false, onApplyContentUpdate }: AppHeaderProps) {
   const { t } = useI18n();
   const showUpdate = hasContentUpdate || needRefresh;
@@ -56,8 +55,7 @@ export function AppHeader({ route, title, needRefresh, onApplyAppUpdate, hasCont
 
         <div className="flex flex-none items-center gap-1.5">
           <LangSwitchButton />
-          <ThemePicker />
-          <SoundToggle />
+          <SettingsPopover />
           <a
             href={chefHref}
             className="ico-btn"

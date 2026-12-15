@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { useI18n } from "@shared/i18n.context";
-import { BookOpen, ListVideo, CircleHelp, NotebookPen, type LucideIcon } from "lucide-react";
+import { BookOpen, Focus, ListVideo, CircleHelp, NotebookPen, type LucideIcon } from "lucide-react";
 import type { LessonVideoItem } from "@shared/table.store";
 import type { HudNote } from "@features/player/use-timed-note.hook";
+import type { PlayerController } from "@features/player/player-controller";
+import type { PanelMode } from "@features/settings/player-prefs.store";
+import { FocusStage } from "./focus-stage.view";
+import type { FocusItem } from "./focus-items";
+import { PanelModeToggle } from "./panel-mode-toggle.view";
 import { NotesTab } from "./notes-tab.view";
 import { PlaylistTab } from "./playlist-tab.view";
 import { QuizTab, type PanelQuiz } from "./quiz-tab.view";
@@ -25,6 +30,10 @@ export interface SidePanelProps {
   refs: PanelRef[];
   quizzes: PanelQuiz[];
   activeNoteAt: number | null;
+  ctrl: PlayerController | null;
+  focusItems: FocusItem[];
+  mode: PanelMode;
+  onModeChange: (mode: PanelMode) => void;
   onSeek: (seconds: number) => void;
 }
 
@@ -38,9 +47,23 @@ export function SidePanel(p: SidePanelProps) {
     playlist: t.tabPlaylist,
   };
 
+  if (p.mode === "focus") {
+    return (
+      <>
+        <div className="flex flex-none items-center gap-2 border-b border-ink/10 px-3 py-1.5">
+          <Focus size={20} strokeWidth={2} aria-hidden="true" className="flex-none text-accent-ink" />
+          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{t.panelModeFocus}</span>
+          <PanelModeToggle mode={p.mode} onChange={p.onModeChange} />
+        </div>
+        <FocusStage ctrl={p.ctrl} items={p.focusItems} onSeek={p.onSeek} />
+      </>
+    );
+  }
+
   return (
     <>
-      <div role="tablist" className="flex flex-none border-b border-ink/10 px-1">
+      <div className="flex flex-none items-center border-b border-ink/10 pr-2">
+      <div role="tablist" className="flex min-w-0 flex-1 px-1">
         {TABS.map(({ id, icon: Icon }) => (
           <button
             key={id}
@@ -58,6 +81,8 @@ export function SidePanel(p: SidePanelProps) {
             {tab === id && <span className="truncate">{labels[id]}</span>}
           </button>
         ))}
+      </div>
+        <PanelModeToggle mode={p.mode} onChange={p.onModeChange} />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3.5 pb-[max(14px,env(safe-area-inset-bottom))]">

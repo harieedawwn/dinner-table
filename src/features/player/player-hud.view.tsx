@@ -5,6 +5,8 @@ import type { SkipSegment } from "./youtube-player.engine";
 import type { PlayerController, SkipEvent } from "./player-controller";
 import { ControlBar, RATES } from "./control-bar.view";
 import { NotePill } from "./note-pill.view";
+import { SkipTransition } from "./skip-transition.view";
+import { FX_TIMING } from "./skip-fx.timing";
 import { UnskipToast } from "./unskip-toast.view";
 import { usePlayerClock } from "./use-player-clock.hook";
 import { usePlayerHotkeys } from "./use-player-hotkeys.hook";
@@ -22,7 +24,10 @@ export interface PlayerHudProps {
   dockHost: HTMLElement | null;
   videoId: string;
   skips: SkipSegment[];
+  /** Timed Notes: timeline markers. */
   notes: HudNote[];
+  /** Everything that pops up over the video: Timed Notes + timed References. */
+  popups: HudNote[];
   quizAts: number[];
   skipEvent: SkipEvent | null;
   isFullscreen: boolean;
@@ -32,6 +37,8 @@ export interface PlayerHudProps {
   /** Bumps whenever the video surface is tapped. */
   activity: number;
   onTogglePanel: () => void;
+  /** Show the side panel in Focus mode (called from the pop-up card). */
+  onOpenPanel: () => void;
   onActiveNote: (at: number | null) => void;
 }
 
@@ -46,17 +53,28 @@ export function PlayerHud(p: PlayerHudProps) {
   usePlayerHotkeys(ctrl);
 
   const docked = p.dockHost !== null && !p.isFullscreen;
-  const note = useTimedNote(clock.time, p.notes, p.videoId, ctrl);
-  const { onActiveNote } = p;
-  useEffect(() => onActiveNote(note ? note.at : null), [note, onActiveNote]);
+  const note = useTimedNote(clock.time, p.popups, p.videoId, ctrl);
+  const { onActiveNote, onOpenPanel, isFullscreen } = p;
+  useEffect(() => onActiveNote(note && note.kind !== "ref" ? note.at : null), [note, onActiveNote]);
 
-  // Smart Skip fired: whoosh + 5 s toast.
+  const openPanel = useCallback(() => {
+    if (isFullscreen) ctrl.toggleFullscreen();
+    onOpenPanel();
+  }, [isFullscreen, ctrl, onOpenPanel]);
+
+  // Smart Skip fired: whoosh now, the 5 s "undo" toast once the brand transition has cleared.
   useEffect(() => {
-    if (!p.skipEvent) return;
-    setToast(p.skipEvent);
+    const ev = p.skipEvent;
+    if (!ev) return;
     sfx.play("skip");
-    const id = window.setTimeout(() => setToast(null), TOAST_MS);
-    return () => window.clearTimeout(id);
+    const tm = FX_TIMING[ev.fxSpeed];
+    const wait = ev.fx ? tm.inMs + tm.brandMs + tm.outMs : 0;
+    const show = window.setTimeout(() => setToast(ev), wait);
+    const hide = window.setTimeout(() => setToast(null), wait + TOAST_MS);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(hide);
+    };
   }, [p.skipEvent]);
 
   // Floating bar auto-hides while playing, wakes on tap / pause.
@@ -109,7 +127,8 @@ export function PlayerHud(p: PlayerHudProps) {
       {docked && p.dockHost && createPortal(bar, p.dockHost)}
       {createPortal(
         <>
-          {p.showPill && <NotePill note={note} />}
+          <SkipTransition event={p.skipEvent} ctrl={ctrl} />
+          {p.showPill && <NotePill note={note} onOpenPanel={openPanel} />}
           <UnskipToast
             event={toast}
             top={TOP_CLEARANCE}

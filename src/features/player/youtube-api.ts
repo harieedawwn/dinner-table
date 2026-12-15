@@ -57,10 +57,12 @@ export function buildPlayerVars(): Record<string, string | number> {
   };
 }
 
-export function buildEmbedSrc(videoId: string): string {
+/** `startAt` (seconds) resumes a lesson where the learner stopped; only used for the first load. */
+export function buildEmbedSrc(videoId: string, startAt = 0): string {
   const params = new URLSearchParams(
     Object.entries(buildPlayerVars()).map(([k, v]) => [k, String(v)])
   );
+  if (startAt >= 1) params.set("start", String(Math.floor(startAt)));
   return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
 }
 

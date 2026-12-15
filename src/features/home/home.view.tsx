@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
-import { ArrowRight, Plus } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { ArrowRight, ClipboardPaste, Plus } from "lucide-react";
 import { useI18n } from "@shared/i18n.context";
 import { extractTableIdFromInput, navigateToHash } from "@shared/router";
 import { useRecentTables } from "@shared/table.store";
+import { getProgress, MIN_RESUME_S } from "@shared/progress.store";
 import { assetUrl } from "@shared/asset-url";
 import { formatClock } from "@shared/format-time";
 import { getSampleStats, getSampleTable, SAMPLE_TABLE_ID } from "@contracts/sample-lessons";
@@ -11,6 +12,8 @@ export function Home() {
   const { t } = useI18n();
   const recentTables = useRecentTables();
   const [inputValue, setInputValue] = useState("");
+  const [pasteNote, setPasteNote] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const extractedId = extractTableIdFromInput(inputValue);
   const sample = getSampleTable();
   const stats = getSampleStats();
@@ -18,6 +21,33 @@ export function Home() {
   const handleOpenSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (extractedId) navigateToHash(`/t/${encodeURIComponent(extractedId)}`);
+  };
+
+  /** One tap for the installed PWA: read the clipboard, pull out the lesson ID, open it. Denied or empty: focus the field for a manual paste. */
+  const handlePasteAndOpen = async () => {
+    setPasteNote(false);
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      // Permission denied or API missing (some in-app browsers): fall through to manual paste.
+    }
+    const id = extractTableIdFromInput(text);
+    if (id) {
+      navigateToHash(`/t/${encodeURIComponent(id)}`);
+      return;
+    }
+    setInputValue(text.trim().slice(0, 300));
+    setPasteNote(text.trim().length > 0);
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  };
+
+  const resumeLabel = (id: string): string | null => {
+    const p = getProgress(id);
+    if (!p || (p.time < MIN_RESUME_S && p.videoIndex === 0)) return null;
+    const pos = [p.videoIndex > 0 ? t.videoChipFormat.replace("{n}", String(p.videoIndex + 1)) : "", formatClock(p.time)].filter(Boolean).join(" · ");
+    return t.resumeFormat.replace("{pos}", pos);
   };
 
   const badge = t.sampleBadgeFormat
@@ -34,8 +64,18 @@ export function Home() {
         className="fade-in mb-5 size-32 object-contain sm:size-40"
       />
 
+      <button
+        type="button"
+        onClick={() => void handlePasteAndOpen()}
+        className="press mb-3 inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-accent-solid px-5 text-base font-semibold text-white shadow-sm"
+      >
+        <ClipboardPaste className="size-5" aria-hidden="true" />
+        <span>{t.pasteAndOpen}</span>
+      </button>
+
       <form onSubmit={handleOpenSubmit} className="flex w-full gap-2">
         <input
+          ref={inputRef}
           type="text"
           inputMode="url"
           autoComplete="off"
@@ -56,6 +96,11 @@ export function Home() {
           <ArrowRight className="size-4" />
         </button>
       </form>
+      {pasteNote && (
+        <p role="status" className="mt-2 w-full text-xs text-ink/65">
+          {t.pasteNoLink}
+        </p>
+      )}
 
       <a
         href="#/chef"
@@ -92,17 +137,23 @@ export function Home() {
             {t.recentSectionTitle}
           </h2>
           <ul className="divide-y divide-ink/8 rounded-2xl border border-ink/12 bg-surface shadow-xs">
-            {recentTables.map((item) => (
-              <li key={item.id}>
-                <a
-                  href={`#/t/${encodeURIComponent(item.id)}`}
-                  className="flex min-h-12 items-center justify-between gap-3 px-4 py-2.5 text-sm transition-opacity active:opacity-70"
-                >
-                  <span className="truncate font-medium">{item.title}</span>
-                  <ArrowRight className="size-4 flex-none text-ink/40" />
-                </a>
-              </li>
-            ))}
+            {recentTables.map((item) => {
+              const resume = resumeLabel(item.id);
+              return (
+                <li key={item.id}>
+                  <a
+                    href={`#/t/${encodeURIComponent(item.id)}`}
+                    className="flex min-h-12 items-center justify-between gap-3 px-4 py-2.5 text-sm transition-opacity active:opacity-70"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{item.title}</span>
+                      {resume && <span className="mt-0.5 block truncate text-xs tabular-nums text-accent-ink">{resume}</span>}
+                    </span>
+                    <ArrowRight className="size-4 flex-none text-ink/40" />
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

@@ -5,14 +5,18 @@ import { assetUrl } from "@shared/asset-url";
 import { parseTime } from "@contracts/lesson.schema";
 import { matchesVideo } from "@contracts/match-video";
 import { getSampleTable, SAMPLE_TABLE_ID } from "@contracts/sample-lessons";
+import { getProgress } from "@shared/progress.store";
 import { useMediaQuery } from "@shared/use-media-query.hook";
 import { usePresence } from "@shared/use-presence.hook";
 import { AppHeader } from "@features/settings/app-header.view";
+import { playerPrefs, usePlayerPrefs, type PanelMode } from "@features/settings/player-prefs.store";
 import { YouTubeStage } from "@features/player/youtube-stage.view";
 import { PlayerHud } from "@features/player/player-hud.view";
 import type { PlayerController, SkipEvent } from "@features/player/player-controller";
 import type { HudNote } from "@features/player/use-timed-note.hook";
+import { buildFocusItems } from "./focus-items";
 import { SidePanel } from "./side-panel.view";
+import { useResumeProgress } from "./use-resume-progress.hook";
 import "./table-layout.css";
 
 interface TableViewProps {
@@ -28,7 +32,10 @@ export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewP
   const sampleDoc = useMemo(() => (isSample ? getSampleTable() : null), [isSample]);
   const activeTable = isSample ? sampleDoc : sub.activeTable;
 
-  const [videoIndex, setVideoIndex] = useState(0);
+  // Read once, before any effect can overwrite it: where this learner stopped last time.
+  const [saved] = useState(() => getProgress(tableId));
+  const [rawVideoIndex, setVideoIndex] = useState(saved?.videoIndex ?? 0);
+  const prefs = usePlayerPrefs();
   const [panelOpen, setPanelOpen] = useState(true);
   const [ctrl, setCtrl] = useState<PlayerController | null>(null);
   const [overlayHost, setOverlayHost] = useState<HTMLDivElement | null>(null);
@@ -47,8 +54,14 @@ export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewP
   const handleNext = useCallback(() => setVideoIndex((i) => (i + 1 < videoCountRef.current ? i + 1 : i)), []);
   const handleTap = useCallback(() => setActivity((n) => n + 1), []);
   const togglePanel = useCallback(() => setPanelOpen((v) => !v), []);
+  const openPanelFocus = useCallback(() => {
+    setPanelOpen(true);
+    playerPrefs.set({ panelMode: "focus" });
+  }, []);
+  const setPanelMode = useCallback((panelMode: PanelMode) => playerPrefs.set({ panelMode }), []);
 
   const videos = activeTable?.videos ?? [];
+  const videoIndex = Math.min(rawVideoIndex, Math.max(0, videos.length - 1));
   const currentVideo = videos[videoIndex] ?? videos[0];
   const currentId = currentVideo?.videoId ?? currentVideo?.id;
 
@@ -63,7 +76,7 @@ export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewP
     () =>
       (activeTable?.notes ?? [])
         .filter((n) => matchesVideo(n.v, currentVideo, videoIndex))
-        .map((n) => ({ at: parseTime(n.at) ?? 0, duration: n.duration, pause: n.pause, md: n.md }))
+        .map<HudNote>((n) => ({ at: parseTime(n.at) ?? 0, duration: n.duration, pause: n.pause, md: n.md, kind: "note" }))
         .sort((a, b) => a.at - b.at),
     [activeTable, currentVideo, videoIndex]
   );
@@ -74,6 +87,14 @@ export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewP
         .map((r) => ({ at: r.at == null ? null : parseTime(r.at), title: r.title, summary: r.summary, url: r.url })),
     [activeTable, currentVideo, videoIndex]
   );
+  const focusItems = useMemo(() => buildFocusItems(notes, refs), [notes, refs]);
+  const popups = useMemo<HudNote[]>(
+    () =>
+      [...notes, ...refs.flatMap<HudNote>((r) => (r.at === null ? [] : [{ at: r.at, md: r.summary, title: r.title, kind: "ref" }]))].sort(
+        (a, b) => a.at - b.at
+      ),
+    [notes, refs]
+  );
   const quizzes = useMemo(
     () =>
       (activeTable?.quizzes ?? [])
@@ -82,6 +103,8 @@ export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewP
     [activeTable, currentVideo, videoIndex]
   );
   const quizAts = useMemo(() => quizzes.flatMap((q) => (q.at === null ? [] : [q.at])), [quizzes]);
+
+  useResumeProgress(tableId, videoIndex, ctrl, Boolean(activeTable));
 
   const seekAndPlay = useCallback(
     (seconds: number) => {
@@ -137,6 +160,7 @@ export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewP
             <YouTubeStage
               videoId={currentId ?? currentVideo.id}
               skips={skips}
+              startAt={saved && saved.videoIndex === videoIndex ? saved.time : 0}
               onRequestNext={handleNext}
               onController={setCtrl}
               onOverlayHost={setOverlayHost}
@@ -158,6 +182,10 @@ export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewP
               refs={refs}
               quizzes={quizzes}
               activeNoteAt={activeNoteAt}
+              ctrl={ctrl}
+              focusItems={focusItems}
+              mode={prefs.panelMode}
+              onModeChange={setPanelMode}
               onSeek={seekAndPlay}
             />
           </aside>
@@ -172,6 +200,7 @@ export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewP
           videoId={currentId ?? currentVideo.id}
           skips={skips}
           notes={notes}
+          popups={popups}
           quizAts={quizAts}
           skipEvent={skipEvent}
           isFullscreen={isFs}
@@ -179,6 +208,7 @@ export function TableView({ tableId, needRefresh, onApplyAppUpdate }: TableViewP
           showPill={isFs || !panelOpen}
           activity={activity}
           onTogglePanel={togglePanel}
+          onOpenPanel={openPanelFocus}
           onActiveNote={setActiveNoteAt}
         />
       )}

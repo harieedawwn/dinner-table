@@ -19,4 +19,11 @@ export interface SkipEvent {
   start: number;
   end: number;
   reason?: string;
+  /** Seconds of lecture actually skipped (after buffers). */
+  saved: number;
+  /** Where playback resumes. */
+  target: number;
+  /** Brand transition covers this jump (the seek happens under the scrim). */
+  fx: boolean;
+  fxSpeed: "standard" | "fast";
 }

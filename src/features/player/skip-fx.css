@@ -1,0 +1,38 @@
+/* Signature skip transition. Only transform / opacity / stroke-dashoffset are ever animated (WAAPI in skip-transition.view.tsx). */
+.skip-scrim {
+  background: color-mix(in oklab, var(--canvas) 90%, transparent);
+  transform-origin: right center;
+  will-change: transform, opacity;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .skip-scrim {
+    background: color-mix(in oklab, var(--canvas) 72%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    backdrop-filter: blur(16px) saturate(1.25);
+  }
+}
+.skip-brand {
+  color: var(--ink);
+  will-change: opacity;
+}
+.skip-stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.skip-wave {
+  fill: none;
+  stroke: var(--accent-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+.skip-lid {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}

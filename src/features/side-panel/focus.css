@@ -1,0 +1,13 @@
+/* Focus Stage: the card that is current slides/fades in, the previous one fades out. transform + opacity only. */
+@keyframes focus-in-fwd { from { opacity: 0; transform: translateX(32px); } }
+@keyframes focus-in-back { from { opacity: 0; transform: translateX(-32px); } }
+@keyframes focus-out-fwd { to { opacity: 0; transform: translateX(-32px); } }
+@keyframes focus-out-back { to { opacity: 0; transform: translateX(32px); } }
+
+.focus-card { will-change: transform, opacity; }
+.focus-in-fwd { animation: focus-in-fwd 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.focus-in-back { animation: focus-in-back 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.focus-out-fwd { animation: focus-out-fwd 220ms ease-in both; }
+.focus-out-back { animation: focus-out-back 220ms ease-in both; }
+
+.focus-seg > span { transform-origin: left center; transition: transform 260ms linear; }
