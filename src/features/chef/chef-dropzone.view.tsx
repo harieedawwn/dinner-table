@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy, Download, ExternalLink } from "lucide-react";
 import { parseLessonText, type LessonIssue } from "@contracts/lesson.schema";
 import { ChefManual } from "@features/chef/chef-manual.view";
 import { useI18n } from "@shared/i18n.context";
 import { buildTableUrl } from "@shared/router";
+import { copyAiManual, downloadAiManual } from "@shared/ai-manual";
 import {
   saveTable,
   useTableSubscription,
@@ -32,6 +33,7 @@ export function ChefView({ existingId }: ChefViewProps) {
   const [fatalError, setFatalError] = useState("");
   const [truncated, setTruncated] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedManual, setCopiedManual] = useState(false);
 
   useEffect(() => {
     if (!existingId) {
@@ -102,6 +104,13 @@ export function ChefView({ existingId }: ChefViewProps) {
     }
   };
 
+  const handleCopyManual = async () => {
+    if (await copyAiManual()) {
+      setCopiedManual(true);
+      window.setTimeout(() => setCopiedManual(false), 2000);
+    }
+  };
+
   const tabClass = (active: boolean) =>
     `rounded-xl px-4 py-2 text-sm font-medium cursor-pointer transition ${
       active ? "bg-surface text-ink shadow-2xs" : "text-ink/65"
@@ -110,12 +119,37 @@ export function ChefView({ existingId }: ChefViewProps) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-8 pb-24">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold text-ink">{t.editorTitle}</h1>
-        {existingId && (
-          <span className="rounded-full bg-accent/12 px-3 py-1 text-xs font-medium text-accent-ink">
-            {t.editExistingHint}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-semibold text-ink">{t.editorTitle}</h1>
+          {existingId && (
+            <span className="rounded-full bg-accent/12 px-3 py-1 text-xs font-medium text-accent-ink">
+              {t.editExistingHint}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={downloadAiManual}
+            className="press inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-ink/12 bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-2xs"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t.downloadAiManual}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleCopyManual()}
+            aria-label={copiedManual ? t.copied : t.copyAiManual}
+            title={copiedManual ? t.copied : t.copyAiManual}
+            className="press inline-grid size-9 place-items-center rounded-xl border border-ink/12 bg-surface text-ink shadow-2xs"
+          >
+            {copiedManual ? (
+              <Check className="h-3.5 w-3.5 text-good" aria-hidden="true" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       <div role="tablist" className="mb-4 inline-flex gap-1 rounded-2xl bg-canvas p-1.5 ring-1 ring-ink/8">

@@ -144,4 +144,9 @@ export const EN: UIStrings = {
   pasteAndOpen: "Paste & Open",
   pasteNoLink: "No lesson link in the clipboard. Paste it into the field above.",
   resumeFormat: "Resume from {pos}",
+
+  settingsAiManualSection: "AI Guide",
+  downloadAiManual: "Download AI_MANUAL.md",
+  copyAiManual: "Copy AI_MANUAL.md",
+  copyShort: "Copy",
 };

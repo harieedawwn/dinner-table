@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Play, Settings } from "lucide-react";
+import { Check, Copy, Download, Play, Settings } from "lucide-react";
 import { useI18n } from "@shared/i18n.context";
+import { copyAiManual, downloadAiManual } from "@shared/ai-manual";
 import { ThemeControls } from "./theme-controls.view";
 import { useTheme } from "./theme.store";
 import { BUFFER_CHOICES, playerPrefs, usePlayerPrefs, type FxSpeed, type FxStyle } from "./player-prefs.store";
@@ -70,6 +71,7 @@ export function SettingsPopover() {
   const prefs = usePlayerPrefs();
   const muted = useSyncExternalStore(sfx.subscribe, sfx.isMuted, () => false);
   const [open, setOpen] = useState(false);
+  const [copiedManual, setCopiedManual] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -103,6 +105,12 @@ export function SettingsPopover() {
     skipPreview.trigger();
     // On phones the popover would cover the video; close it so the effect is visible.
     if (window.matchMedia("(max-width: 639px)").matches) setOpen(false);
+  };
+  const handleCopyManual = async () => {
+    if (await copyAiManual()) {
+      setCopiedManual(true);
+      window.setTimeout(() => setCopiedManual(false), 2000);
+    }
   };
   const buffer = prefs.leadInSec === prefs.leadOutSec ? prefs.leadInSec : -1;
 
@@ -176,6 +184,34 @@ export function SettingsPopover() {
                 onPick={(n) => playerPrefs.set({ leadInSec: n, leadOutSec: n })}
               />
               <p className="mt-1.5 text-xs leading-snug text-ink/60">{t.settingsSkipBufferHint}</p>
+            </div>
+          </section>
+
+          <hr className="my-3 border-ink/10" />
+
+          <section>
+            <SectionTitle>{t.settingsAiManualSection}</SectionTitle>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={downloadAiManual}
+                className="press inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-ink/12 bg-canvas px-2.5 text-xs font-semibold text-ink"
+              >
+                <Download size={14} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">{t.downloadAiManual}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyManual()}
+                className="press inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-ink/12 bg-canvas px-2.5 text-xs font-semibold text-ink"
+              >
+                {copiedManual ? (
+                  <Check size={14} strokeWidth={2.2} className="shrink-0 text-good" aria-hidden="true" />
+                ) : (
+                  <Copy size={14} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
+                )}
+                <span>{copiedManual ? t.copied : t.copyShort}</span>
+              </button>
             </div>
           </section>
         </div>

@@ -27,6 +27,7 @@ Path aliases: `@config/*` `@i18n/*` `@contracts/*` `@features/*` `@shared/*` (ts
 - Do NOT rename/remove DOM IDs `#chef-json` and `#chef-submit` (AI agents drive them); `#chef-json` stays an UNCONTROLLED textarea.
 - No ancestor of the YouTube stage may use `transform` or `overflow: hidden` (breaks CSS fullscreen).
 - `<YouTubeStage />` must stay memoized by `videoId`; never remount the iframe on data updates.
+- AI_MANUAL.md ở gốc repo là nguồn duy nhất (imported via ?raw vào app); không nhân bản sang public/.
 
 ## Lesson text
 - ALL lesson text (notes, refs title/summary, quiz q/options/explain, pop-ups, Focus Stage) renders through `<RichMath />` (`@shared/rich-math.view`): marked + KaTeX + mhchem (`\ce` `\pu`), `==highlight==`, callouts, https images. Never use `dangerouslySetInnerHTML` elsewhere.

@@ -160,6 +160,12 @@ export interface UIStrings {
   pasteAndOpen: string;
   pasteNoLink: string;
   resumeFormat: string;
+
+  // AI Manual
+  settingsAiManualSection: string;
+  downloadAiManual: string;
+  copyAiManual: string;
+  copyShort: string;
 }
 
 export const STRINGS: Record<Lang, UIStrings> = { vi: VI, en: EN };

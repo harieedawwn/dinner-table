@@ -144,4 +144,9 @@ export const VI: UIStrings = {
   pasteAndOpen: "Dán & Mở ngay",
   pasteNoLink: "Clipboard chưa có link bài học. Hãy dán vào ô bên trên.",
   resumeFormat: "Học tiếp từ {pos}",
+
+  settingsAiManualSection: "Hướng dẫn cho AI",
+  downloadAiManual: "Tải AI_MANUAL.md",
+  copyAiManual: "Sao chép AI_MANUAL.md",
+  copyShort: "Sao chép",
 };
