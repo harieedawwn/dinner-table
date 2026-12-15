@@ -1,3 +1,5 @@
+import type { FxSpeed, FxStyle } from "@features/settings/player-prefs.store";
+
 /** What the view layer may do to the player. Built by the stage, consumed by the HUD and the side panel. */
 export interface PlayerController {
   getTime(): number;
@@ -25,5 +27,8 @@ export interface SkipEvent {
   target: number;
   /** Brand transition covers this jump (the seek happens under the scrim). */
   fx: boolean;
-  fxSpeed: "standard" | "fast";
+  fxSpeed: FxSpeed;
+  fxStyle: FxStyle;
+  /** Settings "preview": animation only, no seek, no toast. */
+  preview?: boolean;
 }

@@ -127,6 +127,14 @@ export interface UIStrings {
   settingsFxSpeed: string;
   fxSpeedFast: string;
   fxSpeedStandard: string;
+  fxSpeedSlow: string;
+  settingsFxStyle: string;
+  fxStyleCloche: string;
+  fxStyleSnip: string;
+  fxStyleGlide: string;
+  settingsFxPreview: string;
+  settingsFxPreviewHint: string;
+  skipFxPreviewReason: string;
   settingsSkipBuffer: string;
   settingsSkipBufferHint: string;
   bufferValueFormat: string;

@@ -11,7 +11,7 @@ Path aliases: `@config/*` `@i18n/*` `@contracts/*` `@features/*` `@shared/*` (ts
 | Slice | Path | Responsibility |
 |---|---|---|
 | home | `src/features/home/` | Landing: Paste & Open (clipboard), open by link/ID, recent (with resume hint) + sample lessons |
-| player | `src/features/player/` | YouTube IFrame engine, Smart Skip state machine (+ `skip-buffer.ts` lead-in/out), `skip-transition.view.tsx` brand transition, pop-up card (`note-pill.view.tsx`), stage view, fullscreen |
+| player | `src/features/player/` | YouTube IFrame engine, Smart Skip state machine (+ `skip-buffer.ts` lead-in/out), `skip-transition.view.tsx` transition host + 3 styles (`skip-fx-{cloche,snip,glide}.view.tsx`, kit in `skip-fx.kit.ts`, timing in `skip-fx.timing.ts`), pop-up card (`note-pill.view.tsx`), stage view, fullscreen |
 | side-panel | `src/features/side-panel/` | Lesson page (`table.view.tsx`): notes/refs/quiz/playlist tabs (List mode) + `focus-stage.view.tsx` (Focus mode), resume progress hook |
 | chef | `src/features/chef/` | `#/chef[/:id]` JSON dropzone + manual editor |
 | settings | `src/features/settings/` | App header, `settings-popover.view.tsx` (theme, sound, skip fx/speed/buffer), `player-prefs.store.ts` (localStorage), `theme.css`, `sfx.*` micro-SFX, in-app browser banner, PWA update button |
@@ -37,6 +37,6 @@ Path aliases: `@config/*` `@i18n/*` `@contracts/*` `@features/*` `@shared/*` (ts
 - Animate only `transform` / `opacity` (atoms in `settings/motion.css`); everything respects `prefers-reduced-motion`.
 - SFX are synthesised (`sfx.dsp.ts` kit, `sfx.recipes.ts` sounds, `sfx.engine.ts` runtime). Every button gets a quiet `tap` automatically; opt out with `data-sfx="off"`. Never add audio files or music.
 - The YouTube stage exposes a `PlayerController` + overlay host; timeline, toast, note pill and controls are portaled in by `player-hud.view.tsx`. Stage callbacks passed from `table.view.tsx` must stay referentially stable.
-- Smart Skip: engine reads `playerPrefs` at each skip (`leadInSec`/`leadOutSec`, `skipFx`, `fxSpeed`). With fx on, the seek is delayed until the scrim is opaque (`FX_TIMING.inMs`). Skip transition animates only `transform`/`opacity`/`stroke-dashoffset`.
+- Smart Skip: engine reads `playerPrefs` at each skip (`leadInSec`/`leadOutSec`, `skipFx`, `fxStyle` cloche|snip|glide, `fxSpeed` fast ~1.1s|standard ~1.6s|slow ~2.2s). Settings "Preview" fires `skipPreview` (`settings/skip-preview.store.ts`) — animation only, never seeks. With fx on, the seek is delayed until the scrim is opaque (`FX_TIMING.inMs`). Skip transition animates only `transform`/`opacity`/`stroke-dashoffset`/`clip-path`.
 - Side panel Focus mode shows the current note/ref only; the pop-up card inside fullscreen must keep `pointer-events-auto` on its own card only.
 - `#/t/sample` is the built-in sample lesson (resolved locally, no Firestore).

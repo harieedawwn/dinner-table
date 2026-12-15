@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Settings } from "lucide-react";
+import { Play, Settings } from "lucide-react";
 import { useI18n } from "@shared/i18n.context";
 import { ThemeControls } from "./theme-controls.view";
 import { useTheme } from "./theme.store";
-import { BUFFER_CHOICES, playerPrefs, usePlayerPrefs, type FxSpeed } from "./player-prefs.store";
+import { BUFFER_CHOICES, playerPrefs, usePlayerPrefs, type FxSpeed, type FxStyle } from "./player-prefs.store";
+import { skipPreview, useHasPreviewStage } from "./skip-preview.store";
 import { sfx } from "./sfx.engine";
 
 function SectionTitle({ children }: { children: string }) {
@@ -53,7 +54,7 @@ function Segmented<T extends string | number>({
           role="radio"
           aria-checked={value === o.id}
           onClick={() => onPick(o.id)}
-          className={`press min-h-10 rounded-lg text-[13px] font-semibold tabular-nums ${value === o.id ? "bg-surface text-ink shadow-xs" : "text-ink/65"}`}
+          className={`press min-h-10 rounded-lg px-1 text-[13px] font-semibold leading-tight tabular-nums ${value === o.id ? "bg-surface text-ink shadow-xs" : "text-ink/65"}`}
         >
           {o.label}
         </button>
@@ -88,7 +89,21 @@ export function SettingsPopover() {
   const speeds: { id: FxSpeed; label: string }[] = [
     { id: "fast", label: t.fxSpeedFast },
     { id: "standard", label: t.fxSpeedStandard },
+    { id: "slow", label: t.fxSpeedSlow },
   ];
+  const styles: { id: FxStyle; label: string }[] = [
+    { id: "cloche", label: t.fxStyleCloche },
+    { id: "snip", label: t.fxStyleSnip },
+    { id: "glide", label: t.fxStyleGlide },
+  ];
+  const hasStage = useHasPreviewStage();
+  const canPreview = prefs.skipFx && hasStage;
+  const preview = () => {
+    sfx.play("skip");
+    skipPreview.trigger();
+    // On phones the popover would cover the video; close it so the effect is visible.
+    if (window.matchMedia("(max-width: 639px)").matches) setOpen(false);
+  };
   const buffer = prefs.leadInSec === prefs.leadOutSec ? prefs.leadInSec : -1;
 
   return (
@@ -134,6 +149,21 @@ export function SettingsPopover() {
             <SectionTitle>{t.settingsSkipSection}</SectionTitle>
             <Switch on={prefs.skipFx} label={t.settingsSkipFx} onToggle={() => playerPrefs.set({ skipFx: !prefs.skipFx })} />
             <div className={`mt-1 transition-opacity ${prefs.skipFx ? "" : "pointer-events-none opacity-45"}`}>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-ink/65">{t.settingsFxStyle}</div>
+                <button
+                  type="button"
+                  disabled={!canPreview}
+                  onClick={preview}
+                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-accent-solid px-3 text-xs font-semibold text-white disabled:pointer-events-none disabled:opacity-45"
+                >
+                  <Play size={13} strokeWidth={2.4} aria-hidden="true" />
+                  {t.settingsFxPreview}
+                </button>
+              </div>
+              <Segmented value={prefs.fxStyle} options={styles} label={t.settingsFxStyle} onPick={(fxStyle) => playerPrefs.set({ fxStyle })} />
+              {!hasStage && <p className="mt-1.5 text-xs leading-snug text-ink/60">{t.settingsFxPreviewHint}</p>}
+              <div className="mt-3" />
               <SectionTitle>{t.settingsFxSpeed}</SectionTitle>
               <Segmented value={prefs.fxSpeed} options={speeds} label={t.settingsFxSpeed} onPick={(fxSpeed) => playerPrefs.set({ fxSpeed })} />
             </div>

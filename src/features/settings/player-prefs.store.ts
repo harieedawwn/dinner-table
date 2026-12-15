@@ -1,12 +1,15 @@
 import { useSyncExternalStore } from "react";
 
-export type FxSpeed = "standard" | "fast";
+export type FxSpeed = "fast" | "standard" | "slow";
+export type FxStyle = "cloche" | "snip" | "glide";
 export type PanelMode = "list" | "focus";
 
 export interface PlayerPrefs {
   /** Brand transition over the video while Smart Skip jumps. */
   skipFx: boolean;
   fxSpeed: FxSpeed;
+  /** Which Smart Skip transition plays. */
+  fxStyle: FxStyle;
   /** Keep watching this many seconds into a cut segment before jumping. */
   leadInSec: number;
   /** Re-enter this many seconds before the cut segment ends. */
@@ -18,7 +21,7 @@ export interface PlayerPrefs {
 export const BUFFER_CHOICES = [0, 2, 3, 5] as const;
 
 const STORAGE_KEY = "dinner-table:prefs";
-const DEFAULTS: PlayerPrefs = { skipFx: true, fxSpeed: "standard", leadInSec: 2, leadOutSec: 2, panelMode: "list" };
+const DEFAULTS: PlayerPrefs = { skipFx: true, fxSpeed: "standard", fxStyle: "cloche", leadInSec: 2, leadOutSec: 2, panelMode: "list" };
 
 const clampBuffer = (v: unknown, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(10, Math.max(0, v)) : fallback;
@@ -29,7 +32,8 @@ function read(): PlayerPrefs {
     if (!raw || typeof raw !== "object") return DEFAULTS;
     return {
       skipFx: raw.skipFx !== false,
-      fxSpeed: raw.fxSpeed === "fast" ? "fast" : "standard",
+      fxSpeed: raw.fxSpeed === "fast" || raw.fxSpeed === "slow" ? raw.fxSpeed : "standard",
+      fxStyle: raw.fxStyle === "snip" || raw.fxStyle === "glide" ? raw.fxStyle : "cloche",
       leadInSec: clampBuffer(raw.leadInSec, DEFAULTS.leadInSec),
       leadOutSec: clampBuffer(raw.leadOutSec, DEFAULTS.leadOutSec),
       panelMode: raw.panelMode === "focus" ? "focus" : "list",

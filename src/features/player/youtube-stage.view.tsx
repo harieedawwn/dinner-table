@@ -57,7 +57,7 @@ function YouTubeStageInner(props: YouTubeStageProps) {
     if (!iframe) return;
     const engine = new SmartSkipEngine(iframe, {
       getPrefs: () => playerPrefs.get(),
-      onAutoSkip: ({ seg, saved, target, fx, fxSpeed }) =>
+      onAutoSkip: ({ seg, saved, target, fx, fxSpeed, fxStyle }) =>
         propsRef.current.onSkipped({
           id: ++skipIdRef.current,
           start: seg.start,
@@ -67,6 +67,7 @@ function YouTubeStageInner(props: YouTubeStageProps) {
           target,
           fx,
           fxSpeed,
+          fxStyle,
         }),
       onRequestNext: () => propsRef.current.onRequestNext(),
       onNextBlocked: setBlocked,

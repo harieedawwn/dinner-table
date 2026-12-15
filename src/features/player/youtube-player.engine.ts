@@ -11,7 +11,7 @@ import {
 } from "./youtube-api";
 import { effectiveCut } from "./skip-buffer";
 import { FX_TIMING } from "./skip-fx.timing";
-import type { FxSpeed } from "@features/settings/player-prefs.store";
+import type { FxSpeed, FxStyle } from "@features/settings/player-prefs.store";
 
 export const POLL_MS = 200;
 export const KEYFRAME_BUFFER_S = 0.5;
@@ -33,11 +33,13 @@ export interface SkipInfo {
   target: number;
   fx: boolean;
   fxSpeed: FxSpeed;
+  fxStyle: FxStyle;
 }
 
 export interface SkipPrefs {
   skipFx: boolean;
   fxSpeed: FxSpeed;
+  fxStyle: FxStyle;
   leadInSec: number;
   leadOutSec: number;
 }
@@ -272,7 +274,7 @@ export class SmartSkipEngine {
     const duration = player.getDuration();
     const toEnd = duration > 0 && seg.end >= duration - END_GUARD_S;
     const fx = prefs.skipFx;
-    this.cb.onAutoSkip({ seg, saved: Math.max(0, target - cur), target, fx, fxSpeed: prefs.fxSpeed });
+    this.cb.onAutoSkip({ seg, saved: Math.max(0, target - cur), target, fx, fxSpeed: prefs.fxSpeed, fxStyle: prefs.fxStyle });
 
     const jump = () => {
       this.skipTimer = null;
